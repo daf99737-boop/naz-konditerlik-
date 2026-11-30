@@ -20,6 +20,10 @@
 // Supabase project credentials are filled in after creating your project (see README).
 const SUPABASE_URL='https://xizfutkivmubqkzqvusn.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07l_PraV';
+let sb;
+let products = [];
+let invoices = [];
+const $ = id => document.getElementById(id);
 function status(el,text,type=''){el.className='status '+type;el.textContent=text;}
 function showMessage(t,type='ok'){status($('msg'),t,type);setTimeout(()=>{$('msg').innerHTML=''},4000)}
 function dateToday(){return new Date().toISOString().slice(0,10)}
