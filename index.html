@@ -18,9 +18,8 @@
 </div><div id="printArea"></div>
 <script>
 // Supabase project credentials are filled in after creating your project (see README).
-const SUPABASE_URL='YOUR_SUPABASE_URL'; const SUPABASE_ANON_KEY='YOUR_SUPABASE_ANON_KEY';
-let sb=null,products=[],invoices=[],currentInvoice=null;
-const $=id=>document.getElementById(id);const money=n=>(Number(n)||0).toLocaleString('kk-KZ')+' ₸';
+const SUPABASE_URL='https://xizfutkivmubqkzqvusn.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07l_PraV';
 function status(el,text,type=''){el.className='status '+type;el.textContent=text;}
 function showMessage(t,type='ok'){status($('msg'),t,type);setTimeout(()=>{$('msg').innerHTML=''},4000)}
 function dateToday(){return new Date().toISOString().slice(0,10)}
