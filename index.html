@@ -1,328 +1,57 @@
-<!DOCTYPE html>
-<html lang="kk">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Наз — Накладной</title>
+<!doctype html>
+<html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Наз — Накладной</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#1f2937;--muted:#667085;--bg:#f4f6f8;--white:#fff;--line:#e5e7eb;--accent:#166534;--accent2:#15803d;--danger:#b91c1c}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}.wrap{max-width:1100px;margin:auto;padding:20px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--white);padding:16px 20px;border-radius:16px;border:1px solid var(--line)}h1{font-size:22px;margin:0}h2{font-size:19px;margin:0 0 14px}h3{margin:0 0 10px;font-size:16px}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}.tab,button{border:0;border-radius:10px;padding:11px 15px;font-weight:650;cursor:pointer;background:#e7ebef;color:var(--ink)}.tab.active,button.primary{background:var(--accent);color:white}.tab:hover,button:hover{filter:brightness(.96)}button.danger{background:#fee2e2;color:var(--danger)}button.small{padding:8px 10px;font-size:13px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}input,select{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:10px;font:inherit;background:white}input:focus,select:focus{outline:2px solid #bbf7d0;border-color:#16a34a}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:580px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:650}.totals{display:flex;justify-content:flex-end;font-size:20px;font-weight:800;margin:15px 0}.lineitem{display:grid;grid-template-columns:2fr .8fr 1fr 1fr .8fr;gap:8px;align-items:end;margin-bottom:10px}.lineitem.return{background:#fff7ed;padding:10px;border-radius:12px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px;background:#fafafa}.stat strong{display:block;font-size:20px;margin-top:5px}.hidden{display:none!important}.status{margin:12px 0;padding:10px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:14px}.status.ok{background:#dcfce7;color:#166534}.status.err{background:#fee2e2;color:#991b1b}.auth{max-width:440px;margin:40px auto}.invprint{display:none}.empty{padding:30px;text-align:center;color:var(--muted)}@media(max-width:700px){.wrap{padding:12px}.grid,.grid3,.stats{grid-template-columns:1fr 1fr}.lineitem{grid-template-columns:1fr 1fr}.lineitem>*:first-child{grid-column:1/-1}.head{align-items:flex-start}.tabs button{flex:1}.totals{font-size:18px}}@media(max-width:440px){.grid,.grid3,.stats{grid-template-columns:1fr}.head h1{font-size:19px}}
-@media print{body{background:white}.wrap,.tabs,.head,.no-print{display:none!important}#printArea{display:block!important;padding:20px;font-family:Arial,sans-serif}#printArea table{min-width:0}#printArea th,#printArea td{border:1px solid #bbb}#printArea .printhead{text-align:center;margin-bottom:18px}}
-</style>
-</head><body>
-<div class="wrap" id="authView"><div class="card auth"><h1>Наз — Накладной</h1><p class="muted">Кіру немесе аккаунт ашу</p><div class="grid"><div><label>Email</label><input id="email" type="email" placeholder="email"></div><div><label>Құпиясөз</label><input id="password" type="password" placeholder="Құпиясөз"></div></div><div class="row" style="margin-top:14px"><button class="primary" id="loginBtn">Кіру</button><button id="signupBtn">Аккаунт ашу</button></div><div id="authMsg"></div><p class="muted">Бір ортақ аккаунтты 2–3 адам пайдалана алады немесе әрқайсысы бөлек аккаунт ашады.</p></div></div>
-<div class="wrap hidden" id="appView"><div class="head"><div><h1>Наз Кондитерлік өнімдер</h1><div class="muted">Ортақ накладной жүйесі</div></div><div class="row" style="flex:0"><span id="userLabel" class="muted"></span><button class="small" id="logoutBtn">Шығу</button></div></div>
-<div class="tabs"><button class="tab active" data-tab="invoice">Накладной</button><button class="tab" data-tab="products">Тауарлар</button><button class="tab" data-tab="history">Тарих</button></div><div id="msg"></div>
-<section id="invoiceTab"><div class="card"><h2>Жаңа накладной</h2><div class="grid"><div><label>Магазин атауы</label><input id="shopName" placeholder="Магазин атауы"></div><div><label>Күні</label><input id="invoiceDate" type="date"></div></div><div style="margin-top:16px"><h3>Тауарлар</h3><div id="invoiceItems"></div><button id="addSale" class="primary">+ Тауар қосу</button></div><div style="margin-top:20px"><h3>Возврат</h3><div id="returnItems"></div><button id="addReturn">+ Возврат қосу</button></div><div class="grid3" style="margin-top:18px"><div><label>Нал (₸)</label><input id="cash" type="number" min="0" value="0"></div><div><label>Kaspi (₸)</label><input id="kaspi" type="number" min="0" value="0"></div><div><label>Долг (₸)</label><input id="debt" type="number" min="0" value="0"></div></div><div class="totals">Таза сумма: <span id="netTotal">0 ₸</span></div><div class="row"><button class="primary" id="saveInvoice">Накладнойды сақтау</button><button id="pdfBtn">PDF / Басып шығару</button><button class="danger" id="clearInvoice">Тазалау</button></div><p class="muted">PDF үшін «PDF / Басып шығару» батырмасын басып, басып шығару терезесінен PDF ретінде сақта.</p></div></section>
-<section id="productsTab" class="hidden"><div class="card"><h2>Тауарлар базасы</h2><div class="grid"><div><label>Тауар атауы</label><input id="newProductName" placeholder="Тауар атауы"></div><div><label>Бағасы (₸)</label><input id="newProductPrice" type="number" min="0" placeholder="Бағасы"></div></div><button class="primary" id="addProduct" style="margin-top:12px">Тауарды сақтау</button></div><div class="card"><div class="tablewrap"><table><thead><tr><th>Тауар</th><th>Баға</th><th>Әрекет</th></tr></thead><tbody id="productTable"></tbody></table></div></div></section>
-<section id="historyTab" class="hidden"><div class="card"><h2>Жалпы есеп</h2><div class="grid"><div><label>Бастапқы күн</label><input id="filterStart" type="date"></div><div><label>Соңғы күн</label><input id="filterEnd" type="date"></div></div><button id="filterBtn" style="margin-top:10px">Есепті сүзу</button><button id="clearFilter" style="margin-top:10px;margin-left:6px">Сүзгіні тазалау</button><div class="stats" style="margin-top:14px"><div class="stat">Нал<strong id="sumCash">0 ₸</strong></div><div class="stat">Kaspi<strong id="sumKaspi">0 ₸</strong></div><div class="stat">Долг<strong id="sumDebt">0 ₸</strong></div><div class="stat">Возврат<strong id="sumReturn">0 ₸</strong></div></div></div><div class="card"><h2>Накладнойлар</h2><div class="tablewrap"><table><thead><tr><th>Күні</th><th>Магазин</th><th>Сома</th><th>Нал</th><th>Kaspi</th><th>Долг</th><th>Возврат</th><th>PDF</th></tr></thead><tbody id="historyTable"></tbody></table></div></div></section>
-</div><div id="printArea"></div>
-
+:root{--bg:#f5f6fb;--ink:#182230;--muted:#657084;--line:#e3e7ef;--accent:#6557d9;--white:#fff;--green:#17865b;--red:#c94a55}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}header{background:linear-gradient(130deg,#5548c8,#8a70e6);color:white;padding:22px 16px}header h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.85}.wrap{max-width:1100px;margin:auto;padding:14px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px #18223008}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{border:0;background:#e9e7fb;color:#453ba4;padding:11px 15px;border-radius:11px;font-weight:700}.tabs button.active{background:var(--accent);color:white}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:white;font-weight:650}button.secondary{background:#eef0f6;color:var(--ink)}button.danger{background:#ffe9eb;color:var(--red)}button.small{padding:7px 10px;font-size:13px}input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}input[readonly]{background:#f2f3f7}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--muted)}.scroll{overflow-x:auto}.total{font-size:20px;font-weight:800}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{padding:12px;border-radius:12px;background:#f3f3fd}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:18px;display:block;margin-top:5px}.hidden{display:none!important}.hint{color:var(--muted);font-size:13px}.right{text-align:right}.itemrow{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:8px;align-items:center;margin:8px 0}.retrow{display:grid;grid-template-columns:2fr .8fr 1fr 1fr auto;gap:8px;align-items:center;margin:8px 0}.subhead{font-weight:750;margin:15px 0 7px}.status{color:var(--green);font-size:13px}.auth{max-width:460px;margin:22px auto}.footerbuttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}@media(max-width:650px){.grid,.grid3,.stats{grid-template-columns:1fr 1fr}.itemrow,.retrow{grid-template-columns:1fr 1fr}.itemrow select,.retrow select{grid-column:1/-1}.panel{padding:13px}.tabs button{flex:1}.wrap{padding:10px}}@media print{header,.tabs,#authPanel,.footerbuttons,.no-print{display:none!important}body{background:white}.panel{border:0;box-shadow:none;padding:0}#invoicePage{display:block!important}.wrap{padding:0}.itemrow,.retrow{border-bottom:1px solid #ddd}}
+@media(max-width:650px){.scroll table{min-width:700px}.footerbuttons button{flex:1}.grid3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}} </style></head><body>
+<header><h1>Наз — Кондитерлік өнімдер</h1><p>Ортақ накладной және тауар есебі</p></header><main class="wrap">
+<section id="authPanel" class="panel auth"><h2>Кіру</h2><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="email"></div><div class="field" style="margin-top:10px"><label>Құпиясөз</label><input id="password" type="password" autocomplete="current-password" placeholder="Құпиясөз"></div><div class="footerbuttons"><button id="loginBtn">Кіру</button><button id="signupBtn" class="secondary">Тіркелу</button></div><p id="authMsg" class="hint"></p></section>
+<div id="app" class="hidden"><div class="row"><div><span id="who" class="hint"></span></div><button id="logoutBtn" class="secondary fit">Шығу</button></div><nav class="tabs"><button data-page="invoicePage" class="active">Накладной</button><button data-page="productsPage">Тауарлар</button><button data-page="historyPage">Тарих / есеп</button></nav>
+<section id="invoicePage" class="panel"><h2>Жаңа накладной</h2><div class="grid"><div class="field"><label>Магазин атауы</label><input id="shopName" placeholder="Магазин"></div><div class="field"><label>Күні</label><input id="invoiceDate" type="date"></div></div>
+<div class="subhead">Сатылған тауарлар</div><div id="saleRows"></div><button id="addSale" class="secondary">+ Тауар қосу</button><div class="right total" style="margin:12px 0">Сату: <span id="saleTotal">0 ₸</span></div>
+<div class="subhead">Возврат</div><div id="returnRows"></div><button id="addReturn" class="secondary">+ Возврат қосу</button><div class="right total" style="margin:12px 0">Возврат: <span id="returnTotal">0 ₸</span></div>
+<div class="right total" style="margin:12px 0">Соңғы құны: <span id="netTotal">0 ₸</span></div><hr><h3>Төлем</h3><div class="grid3"><div class="field"><label>Нал</label><input id="cash" type="number" min="0" value="0"></div><div class="field"><label>Kaspi</label><input id="kaspi" type="number" min="0" value="0"></div><div class="field"><label>Долг</label><input id="debt" type="number" min="0" value="0"></div></div><p id="paymentCheck" class="hint"></p><div class="footerbuttons"><button id="saveInvoice">Накладнойды сақтау</button><button id="printCurrent" class="secondary">PDF / Басып шығару</button><button id="resetInvoice" class="secondary">Тазалау</button></div></section>
+<section id="productsPage" class="panel hidden"><h2>Тауар базасы</h2><div class="grid"><div class="field"><label>Тауар атауы</label><input id="newProductName" placeholder="Тауар"></div><div class="field"><label>Бағасы (₸)</label><input id="newProductPrice" type="number" min="0" placeholder="0"></div></div><button id="addProduct" style="margin-top:10px">Тауарды сақтау</button><p class="hint">Баға өзгерсе, барлық қолданушыға ортақ базада жаңартылады.</p><div class="scroll"><table><thead><tr><th>Тауар</th><th>Бағасы</th><th>Әрекет</th></tr></thead><tbody id="productTable"></tbody></table></div></section>
+<section id="historyPage" class="panel hidden"><h2>Накладной тарихы</h2><div class="grid3"><div class="field"><label>Бастап</label><input id="filterStart" type="date"></div><div class="field"><label>Дейін</label><input id="filterEnd" type="date"></div><div class="field"><label>Магазин іздеу</label><input id="historySearch" type="search" placeholder="Атауы..."></div></div><div class="footerbuttons"><button id="filterBtn">Іздеу / сүзу</button><button id="clearFilter" class="secondary">Тазалау</button></div><div class="stats" style="margin:14px 0"><div class="stat"><span>Нал</span><strong id="sumCash">0 ₸</strong></div><div class="stat"><span>Kaspi</span><strong id="sumKaspi">0 ₸</strong></div><div class="stat"><span>Долг</span><strong id="sumDebt">0 ₸</strong></div><div class="stat"><span>Возврат</span><strong id="sumReturn">0 ₸</strong></div></div><div class="scroll"><table><thead><tr><th>Күні</th><th>Магазин</th><th>Соңғы</th><th>Нал</th><th>Kaspi</th><th>Долг</th><th>Возврат</th><th>Кім жазды</th><th>PDF</th></tr></thead><tbody id="historyTable"></tbody></table></div></section></div></main>
+le"></tbody></table></div></section></div></main>
 <script>
 const SUPABASE_URL='https://xizfutkivmubqkzqvusn.supabase.co';
-const SUPABASE_ANON_KEY='sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07l_PraV';
-
-let sb, products=[], invoices=[];
+const SUPABASE_KEY='sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07l_PraV';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-const money=n=>(Number(n)||0).toLocaleString('kk-KZ')+' ₸';
-const dateToday=()=>new Date().toISOString().slice(0,10);
+let products=[],invoices=[],user=null,channel=null;
+const money=n=>(Number(n)||0).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₸';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$('invoiceDate').value=today();
 
-function status(el,t,type=''){
- el.className='status '+type;
- el.textContent=t;
-}
-function showMessage(t,type='ok'){
- status($('msg'),t,type);
-}
-function esc(s){
- return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-async function setup(){
- sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- const {data,error}=await sb.auth.getSession();
- if(error)status($('authMsg'),error.message,'err');
- if(data.session)startApp(data.session.user);
-}
-
-$('loginBtn').onclick=async()=>{
- if(!sb)return;
- const {data,error}=await sb.auth.signInWithPassword({
-  email:$('email').value.trim(),
-  password:$('password').value
- });
- if(error)status($('authMsg'),error.message,'err');
- else if(data.user)startApp(data.user);
-};
-
-$('signupBtn').onclick=async()=>{
- if(!sb)return;
- const {data,error}=await sb.auth.signUp({
-  email:$('email').value.trim(),
-  password:$('password').value
- });
- if(error)status($('authMsg'),error.message,'err');
- else status($('authMsg'),'Тіркелу аяқталды. Email растау қажет болса, поштаңды тексер.','ok');
-};
-
-$('logoutBtn').onclick=async()=>{
- await sb.auth.signOut();
- $('appView').classList.add('hidden');
- $('authView').classList.remove('hidden');
-};
-
-function startApp(user){
- $('authView').classList.add('hidden');
- $('appView').classList.remove('hidden');
- $('userLabel').textContent=user.email;
- $('invoiceDate').value=dateToday();
- loadData();
- sb.channel('shared-updates')
-  .on('postgres_changes',{event:'*',schema:'public',table:'products'},loadProducts)
-  .on('postgres_changes',{event:'*',schema:'public',table:'invoices'},loadInvoices)
-  .subscribe();
-}
-
-async function loadData(){
- await Promise.all([loadProducts(),loadInvoices()]);
-}
-
-async function loadProducts(){
- const {data,error}=await sb.from('products').select('*').order('name');
- if(error){showMessage(error.message,'err');return;}
- products=data||[];
- renderProducts();
- refreshLineDropdowns();
-}
-
-async function loadInvoices(){
- const {data,error}=await sb.from('invoices').select('*').order('invoice_date',{ascending:false});
- if(error){showMessage(error.message,'err');return;}
- invoices=data||[];
- renderHistory();
-}
-
-function renderProducts(){
- $('productTable').innerHTML=products.map(p=>
- `<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td>
- <td><button class="small" onclick="editProduct('${p.id}')">Бағасын өзгерту</button>
- <button class="small danger" onclick="deleteProduct('${p.id}')">Өшіру</button></td></tr>`
- ).join('')||'<tr><td colspan="3">Тауар жоқ</td></tr>';
-}
-
-$('addProduct').onclick=async()=>{
- let name=$('newProductName').value.trim();
- let price=Number($('newProductPrice').value);
- if(!name||!Number.isFinite(price)||price<0){
-  showMessage('Тауар атауы мен бағасын дұрыс енгіз.','err');return;
- }
- const {error}=await sb.from('products').insert({name,price});
- if(error)showMessage(error.message,'err');
- else{
-  $('newProductName').value='';
-  $('newProductPrice').value='';
-  await loadProducts();
-  showMessage('Тауар сақталды');
- }
-};
-
-window.editProduct=async id=>{
- let p=products.find(x=>x.id===id);
- if(!p)return;
- let price=prompt('Жаңа баға:',p.price);
- if(price===null)return;
- price=Number(price);
- if(!Number.isFinite(price)||price<0){alert('Баға дұрыс емес');return;}
- const {error}=await sb.from('products').update({price}).eq('id',id);
- if(error)showMessage(error.message,'err');
- else await loadProducts();
-};
-
-window.deleteProduct=async id=>{
- if(!confirm('Тауарды өшіруге сенімдісің бе?'))return;
- const {error}=await sb.from('products').delete().eq('id',id);
- if(error)showMessage(error.message,'err');
- else await loadProducts();
-};
-
-function lineHTML(kind){
- return `<div class="lineitem ${kind==='return'?'return':''}" data-kind="${kind}">
- <div><label>Тауар</label><select class="li-product">
- <option value="">Таңдау</option>
- ${products.map(p=>`<option value="${p.id}" data-price="${p.price}">${esc(p.name)}</option>`).join('')}
- </select></div>
- <div><label>Саны</label><input class="li-qty" type="number" min="1" value="1"></div>
- <div><label>1 данасы (₸)</label><input class="li-price" type="number" min="0" value="0" readonly></div>
- <div><label>Сомасы</label><input class="li-total" readonly value="0"></div>
- <div><button class="small danger li-remove">Жою</button></div>
- </div>`;
-}
-
-function addLine(kind){
- let target=kind==='return'?'returnItems':'invoiceItems';
- $(target).insertAdjacentHTML('beforeend',lineHTML(kind));
- let row=$(target).lastElementChild;
- row.querySelector('.li-product').onchange=e=>{
-  let opt=e.target.selectedOptions[0];
-  row.querySelector('.li-price').value=opt.dataset.price||0;
-  calcLine(row);
- };
- row.querySelector('.li-qty').oninput=()=>calcLine(row);
- row.querySelector('.li-remove').onclick=()=>{row.remove();calcInvoice();};
- calcLine(row);
-}
-
-function calcLine(row){
- let q=Number(row.querySelector('.li-qty').value)||0;
- let p=Number(row.querySelector('.li-price').value)||0;
- row.querySelector('.li-total').value=money(q*p);
- calcInvoice();
-}
-
-function lineRows(kind){
- let target=kind==='return'?'returnItems':'invoiceItems';
- return [...$(target).querySelectorAll('.lineitem')].map(r=>{
-  let q=Number(r.querySelector('.li-qty').value)||0;
-  let p=Number(r.querySelector('.li-price').value)||0;
-  return {
-   name:r.querySelector('.li-product').selectedOptions[0]?.text||'',
-   product_id:r.querySelector('.li-product').value||null,
-   qty:q,price:p,total:q*p
-  };
- }).filter(x=>x.product_id&&x.qty>0);
-}
-
-function calcInvoice(){
- let sale=lineRows('sale').reduce((a,x)=>a+x.total,0);
- let ret=lineRows('return').reduce((a,x)=>a+x.total,0);
- $('netTotal').textContent=money(sale-ret);
-}
-
-function refreshLineDropdowns(){
- document.querySelectorAll('.lineitem .li-product').forEach(sel=>{
-  let old=sel.value;
-  sel.innerHTML='<option value="">Таңдау</option>'+
-  products.map(p=>`<option value="${p.id}" data-price="${p.price}">${esc(p.name)}</option>`).join('');
-  sel.value=old;
-  let row=sel.closest('.lineitem');
-  if(old){
-   let p=products.find(p=>p.id===old);
-   if(p)row.querySelector('.li-price').value=p.price;
-  }else row.querySelector('.li-price').value=0;
-  calcLine(row);
- });
-}
-
-$('addSale').onclick=()=>addLine('sale');
-$('addReturn').onclick=()=>addLine('return');
-
-$('clearInvoice').onclick=()=>{
- if(!confirm('Накладнойді тазалау?'))return;
- $('shopName').value='';
- $('invoiceItems').innerHTML='';
- $('returnItems').innerHTML='';
- $('cash').value=0;$('kaspi').value=0;$('debt').value=0;
- addLine('sale');calcInvoice();
-};
-
-$('saveInvoice').onclick=async()=>{
- let shop=$('shopName').value.trim();
- let sales=lineRows('sale'),returns=lineRows('return');
- if(!shop)return showMessage('Магазин атауын енгіз.','err');
- if(!sales.length&&!returns.length)return showMessage('Тауар енгіз.','err');
- let sale=sales.reduce((a,x)=>a+x.total,0);
- let ret=returns.reduce((a,x)=>a+x.total,0);
- let net=sale-ret;
- let cash=Number($('cash').value)||0;
- let kaspi=Number($('kaspi').value)||0;
- let debt=Number($('debt').value)||0;
- if(cash+kaspi+debt!==net)return showMessage('Төлем сомасы таза суммаға тең болсын: '+money(net),'err');
- let payload={
-  shop_name:shop,invoice_date:$('invoiceDate').value||dateToday(),
-  sale_total:sale,return_total:ret,net_total:net,
-  cash,kaspi,debt,items:{sale,returns}
- };
- const {error}=await sb.from('invoices').insert(payload);
- if(error)showMessage(error.message,'err');
- else{
-  showMessage('Накладной сақталды!');
-  $('shopName').value='';
-  $('invoiceItems').innerHTML='';
-  $('returnItems').innerHTML='';
-  $('cash').value=0;$('kaspi').value=0;$('debt').value=0;
-  addLine('sale');calcInvoice();
-  await loadInvoices();
- }
-};
-
-function renderHistory(){
- let start=$('filterStart').value,end=$('filterEnd').value;
- let filtered=invoices.filter(i=>(!start||i.invoice_date>=start)&&(!end||i.invoice_date<=end));
- let totals=filtered.reduce((a,i)=>{
-  a.cash+=Number(i.cash)||0;a.kaspi+=Number(i.kaspi)||0;
-  a.debt+=Number(i.debt)||0;a.return+=Number(i.return_total)||0;
-  return a;
- },{cash:0,kaspi:0,debt:0,return:0});
- $('sumCash').textContent=money(totals.cash);
- $('sumKaspi').textContent=money(totals.kaspi);
- $('sumDebt').textContent=money(totals.debt);
- $('sumReturn').textContent=money(totals.return);
- $('historyTable').innerHTML=filtered.map(i=>
- `<tr><td>${esc(i.invoice_date)}</td><td>${esc(i.shop_name)}</td>
- <td>${money(i.net_total)}</td><td>${money(i.cash)}</td>
- <td>${money(i.kaspi)}</td><td>${money(i.debt)}</td>
- <td>${money(i.return_total)}</td><td><button class="small" onclick="printInvoice('${i.id}')">PDF</button></td></tr>`
- ).join('')||'<tr><td colspan="8">Накладной жоқ</td></tr>';
-}
-
-$('filterBtn').onclick=renderHistory;
-$('clearFilter').onclick=()=>{
- $('filterStart').value='';$('filterEnd').value='';renderHistory();
-};
-
-window.printInvoice=id=>{
- let i=invoices.find(x=>x.id===id);
- if(!i)return;
- renderPrint(i);window.print();
-};
-
-$('pdfBtn').onclick=()=>{
- let sale=lineRows('sale'),ret=lineRows('return');
- let temp={
-  shop_name:$('shopName').value||'Магазин',
-  invoice_date:$('invoiceDate').value||dateToday(),
-  sale_total:sale.reduce((a,x)=>a+x.total,0),
-  return_total:ret.reduce((a,x)=>a+x.total,0),
-  net_total:sale.reduce((a,x)=>a+x.total,0)-ret.reduce((a,x)=>a+x.total,0),
-  cash:Number($('cash').value)||0,
-  kaspi:Number($('kaspi').value)||0,
-  debt:Number($('debt').value)||0,
-  items:{sale,returns:ret}
- };
- renderPrint(temp);window.print();
-};
-
-function renderPrint(i){
- let sale=i.items?.sale||[],ret=i.items?.returns||[];
- let rows=(arr,heading)=>`<h3>${heading}</h3><table><thead>
- <tr><th>Тауар</th><th>Саны</th><th>1 дана</th><th>Сомасы</th></tr></thead><tbody>
- ${arr.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.total)}</td></tr>`).join('')}
- </tbody></table>`;
- $('printArea').innerHTML=`<div class="printhead"><h1>Наз Кондитерлік өнімдер</h1><h2>Накладной</h2>
- <p>Магазин: ${esc(i.shop_name)} | Күні: ${esc(i.invoice_date)}</p></div>
- ${rows(sale,'Тауарлар')}${rows(ret,'Возврат')}
- <h2>Таза сумма: ${money(i.net_total)}</h2>
- <p>Нал: ${money(i.cash)} | Kaspi: ${money(i.kaspi)} | Долг: ${money(i.debt)}</p>`;
-}
-
-function tabs(){
- document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active');
-  ['invoice','products','history'].forEach(t=>$(t+'Tab').classList.toggle('hidden',t!==b.dataset.tab));
-  if(b.dataset.tab==='history')renderHistory();
- });
-}
-tabs();
-addLine('sale');
-setup();
-</script>
+async function showError(prefix,error){alert(prefix+(error?.message||error||'Белгісіз қате'))}
+$('loginBtn').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||!password){$('authMsg').textContent='Email мен құпиясөзді енгізіңіз';return} $('loginBtn').disabled=true;try{let{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$('authMsg').textContent='';await startApp()}catch(e){$('authMsg').textContent=e.message}finally{$('loginBtn').disabled=false}};
+$('signupBtn').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value;if(!email||password.length<6){$('authMsg').textContent='Email енгізіңіз. Құпиясөз кемінде 6 таңба болсын.';return} $('signupBtn').disabled=true;try{let{data,error}=await sb.auth.signUp({email,password});if(error)throw error;$('authMsg').textContent=data.session?'Тіркеліп, жүйеге кірдіңіз.':'Тіркелу орындалды. Email растау қажет болса, поштаңызды тексеріңіз.';if(data.session)await startApp()}catch(e){$('authMsg').textContent=e.message}finally{$('signupBtn').disabled=false}};
+$('logoutBtn').onclick=async()=>{if(!confirm('Жүйеден шығасыз ба?'))return;try{await sb.auth.signOut();location.reload()}catch(e){showError('Шығу қатесі: ',e)}};
+sb.auth.getSession().then(({data,error})=>{if(error)showError('Сессия қатесі: ',error);if(data?.session)startApp()});
+async function startApp(){try{let{data,error}=await sb.auth.getUser();if(error)throw error;user=data.user;if(!user)return;$('authPanel').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent='Кірген қолданушы: '+(user.email||'');await loadData();subscribe()}catch(e){showError('Жүктеу қатесі: ',e)}}
+async function loadData(){try{let p=await sb.from('products').select('*').order('name');if(p.error)throw p.error;products=p.data||[];let i=await sb.from('invoices').select('*').order('invoice_date',{ascending:false});if(i.error)throw i.error;invoices=i.data||[];renderProducts();renderHistory();refreshSelects()}catch(e){showError('Деректерді жүктеу қатесі: ',e)}}
+function subscribe(){if(channel)sb.removeChannel(channel);channel=sb.channel('shared-naz').on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'invoices'},()=>loadData()).subscribe()}
+$('addProduct').onclick=async()=>{let name=$('newProductName').value.trim(),price=Number($('newProductPrice').value);if(!name||$('newProductPrice').value===''||!Number.isFinite(price)||price<0)return alert('Тауар атауы мен 0-ден кем емес дұрыс баға енгізіңіз');$('addProduct').disabled=true;try{let{error}=await sb.from('products').insert({name,price});if(error)throw error;$('newProductName').value='';$('newProductPrice').value='';await loadData();alert('Тауар базаға қосылды')}catch(e){showError('Тауар қосу қатесі: ',e)}finally{$('addProduct').disabled=false}};
+function renderProducts(){$('productTable').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td>${money(p.price)}</td><td><button class="small secondary" onclick="editProduct('${p.id}')">Өзгерту</button> <button class="small danger" onclick="deleteProduct('${p.id}')">Өшіру</button></td></tr>`).join('')||'<tr><td colspan="3">Тауар әлі жоқ</td></tr>'}
+window.editProduct=async id=>{let p=products.find(x=>x.id===id);if(!p)return;let name=prompt('Тауар атауы:',p.name);if(name===null)return;let raw=prompt('Бағасы (₸):',p.price);if(raw===null)return;let price=Number(raw);if(!name.trim()||raw.trim()===''||!Number.isFinite(price)||price<0)return alert('Атауы мен бағасын дұрыс енгізіңіз');try{let{error}=await sb.from('products').update({name:name.trim(),price}).eq('id',id);if(error)throw error;await loadData();alert('Тауар жаңартылды')}catch(e){showError('Өзгерту қатесі: ',e)}};
+window.deleteProduct=async id=>{let p=products.find(x=>x.id===id);if(!confirm(`"${p?.name||'Тауар'}" өшірілсін бе?`))return;try{let{error}=await sb.from('products').delete().eq('id',id);if(error)throw error;await loadData();alert('Тауар өшірілді')}catch(e){showError('Өшіру қатесі: ',e)}};
+function refreshSelects(){document.querySelectorAll('.prod-select').forEach(sel=>{let selected=sel.value;sel.innerHTML='<option value="">Тауар таңдаңыз</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');if(products.some(p=>p.id===selected))sel.value=selected;updateLine(sel.closest('.itemrow,.retrow'))})}
+function createRow(kind){let row=document.createElement('div');row.className=kind==='sale'?'itemrow':'retrow';row.innerHTML=`<select class="prod-select"><option value="">Тауар таңдаңыз</option>${products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><input class="qty" type="number" min="0" step="any" placeholder="Саны" value="1"><input class="price" type="number" readonly placeholder="Бағасы"><input class="lineTotal" readonly value="0 ₸"><button type="button" class="small danger remove" title="Жолды өшіру">×</button>`;row.querySelector('select').onchange=()=>updateLine(row);row.querySelector('.qty').oninput=()=>updateLine(row);row.querySelector('.remove').onclick=()=>{row.remove();calcTotals()};$(kind==='sale'?'saleRows':'returnRows').appendChild(row);updateLine(row)}
+function updateLine(row){if(!row)return;let p=products.find(x=>x.id===row.querySelector('.prod-select').value);row.querySelector('.price').value=p?Number(p.price):'';let qty=Number(row.querySelector('.qty').value);if(qty<0)qty=0;let total=(p?Number(p.price):0)*(Number.isFinite(qty)?qty:0);row.querySelector('.lineTotal').value=money(total);calcTotals()}
+function rowData(container){return [...$(container).querySelectorAll('.itemrow,.retrow')].map(r=>{let p=products.find(x=>x.id===r.querySelector('select').value);let q=Number(r.querySelector('.qty').value)||0;return p&&q>0?{id:p.id,name:p.name,qty:q,price:Number(p.price),total:q*Number(p.price)}:null}).filter(Boolean)}
+function calcTotals(){let sales=rowData('saleRows'),returns=rowData('returnRows');let sale=sales.reduce((s,x)=>s+x.total,0),ret=returns.reduce((s,x)=>s+x.total,0),net=sale-ret; $('saleTotal').textContent=money(sale);$('returnTotal').textContent=money(ret);$('netTotal').textContent=money(net);let cash=Number($('cash').value)||0,kaspi=Number($('kaspi').value)||0,debt=Number($('debt').value)||0,pay=cash+kaspi+debt;let diff=pay-net;$('paymentCheck').textContent='Төлем: '+money(pay)+' | Қалған/артық: '+money(diff);$('paymentCheck').style.color=Math.abs(diff)<0.005?'var(--green)':'var(--muted)';return{sales,returns,sale,ret,net,pay,diff}}
+$('addSale').onclick=()=>createRow('sale');$('addReturn').onclick=()=>createRow('return');['cash','kaspi','debt'].forEach(id=>$(id).oninput=calcTotals);
+$('saveInvoice').onclick=async()=>{let shop=$('shopName').value.trim();if(!shop)return alert(
+ 'Магазин атауын енгізіңіз');let{sales,returns,sale,ret,net,pay}=calcTotals();if(!sales.length)return alert('Кемінде бір сатылған тауар таңдаңыз');if(net<0)return alert('Возврат сату сомасынан көп. Сомаларды тексеріңіз.');let cash=Number($('cash').value)||0,kaspi=Number($('kaspi').value)||0,debt=Number($('debt').value)||0;if([cash,kaspi,debt].some(x=>x<0))return alert('Төлем теріс болмауы керек');if(Math.abs(pay-net)>0.005&&!confirm('Төлем қосындысы соңғы құнымен тең емес ('+money(pay)+' / '+money(net)+'). Сонда да сақтайсыз ба?'))return;let payload={shop_name:shop,invoice_date:$('invoiceDate').value||today(),sale_total:sale,return_total:ret,net_total:net,cash,kaspi,debt,created_by:user?.email||'Белгісіз',items:{sale:sales,returns}};$('saveInvoice').disabled=true;try{let{error}=await sb.from('invoices').insert(payload);if(error)throw error;alert('Накладной сақталды');await loadData();resetInvoice()}catch(e){showError('Сақтау қатесі: ',e)}finally{$('saveInvoice').disabled=false}};
+function resetInvoice(){if(!confirm('Накладной формасын тазалайсыз ба?'))return;$('shopName').value='';$('invoiceDate').value=today();$('saleRows').innerHTML='';$('returnRows').innerHTML='';['cash','kaspi','debt'].forEach(id=>$(id).value=0);calcTotals()}
+$('resetInvoice').onclick=resetInvoice;
+function makePrintHtml(inv){let items=inv.items||{},sales=Array.isArray(items.sale)?items.sale:[],returns=Array.isArray(items.returns)?items.returns:[];return `<html><head><meta charset="utf-8"><title>Накладной</title><style>body{font:16px Arial;padding:25px}table{width:100%;border-collapse:collapse;margin-bottom:12px}td,th{padding:8px;border:1px solid #aaa;text-align:left}h2{margin-top:0}@media(max-width:650px){.scroll table{min-width:700px}.footerbuttons button{flex:1}.grid3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}} </style></head><body><h2>Наз — Кондитерлік өнімдер</h2><p>Магазин: ${esc(inv.shop_name)} | Күні: ${esc(inv.invoice_date)} | Кім жазды: ${esc(inv.created_by||'')}</p><h3>Сату</h3><table><tr><th>Тауар</th><th>Саны</th><th>Бағасы</th><th>Сома</th></tr>${sales.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${money(x.price)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p>Сату: ${money(inv.sale_total)}</p><h3>Возврат</h3><table><tr><th>Тауар</th><th>Саны</th><th>Бағасы</th><th>Сома</th></tr>${returns.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.qty)}</td><td>${money(x.price)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p>Возврат: ${money(inv.return_total)}</p><h2>Соңғы: ${money(inv.net_total)}</h2><p>Нал: ${money(inv.cash)} | Kaspi: ${money(inv.kaspi)} | Долг: ${money(inv.debt)}</p><script>window.onload=()=>window.print()<\/script></body></html>`}
+window.printSaved=id=>{let inv=invoices.find(x=>x.id===id);if(!inv)return alert('Накладной табылмады');let win=window.open('','_blank');if(!win)return alert('PDF/басып шығару терезесі бұғатталған. Браузерде Popup рұқсатын қосыңыз.');win.document.open();win.document.write(makePrintHtml(inv));win.document.close()};
+$('printCurrent').onclick=()=>{let{sales,returns,sale,ret,net}=calcTotals();let inv={shop_name:$('shopName').value||'—',invoice_date:$('invoiceDate').value,sale_total:sale,return_total:ret,net_total:net,cash:Number($('cash').value)||0,kaspi:Number($('kaspi').value)||0,debt:Number($('debt').value)||0,created_by:user?.email||'',items:{sale:sales,returns}};let win=window.open('','_blank');if(!win)return alert('PDF терезесі бұғатталған. Popup рұқсатын қосыңыз.');win.document.open();win.document.write(makePrintHtml(inv));win.document.close()};
+function renderHistory(){let start=$('filterStart').value,end=$('filterEnd').value,search=($('historySearch').value||'').trim().toLowerCase();let filtered=invoices.filter(i=>(!start||i.invoice_date>=start)&&(!end||i.invoice_date<=end)&&(!search||(i.shop_name||'').toLowerCase().includes(search)));let totals=filtered.reduce((a,i)=>{a.cash+=Number(i.cash)||0;a.kaspi+=Number(i.kaspi)||0;a.debt+=Number(i.debt)||0;a.ret+=Number(i.return_total)||0;return a},{cash:0,kaspi:0,debt:0,ret:0});$('sumCash').textContent=money(totals.cash);$('sumKaspi').textContent=money(totals.kaspi);$('sumDebt').textContent=money(totals.debt);$('sumReturn').textContent=money(totals.ret);$('historyTable').innerHTML=filtered.map(i=>`<tr><td>${esc(i.invoice_date)}</td><td>${esc(i.shop_name)}</td><td>${money(i.net_total)}</td><td>${money(i.cash)}</td><td>${money(i.kaspi)}</td><td>${money(i.debt)}</td><td>${money(i.return_total)}</td><td>${esc(i.created_by||'Ескі накладной')}</td><td><button class="small" onclick="printSaved('${i.id}')">PDF</button></td></tr>`).join('')||'<tr><td colspan="9">Накладной жоқ</td></tr>'}
+$('filterBtn').onclick=renderHistory;$('historySearch').oninput=renderHistory;$('filterStart').onchange=renderHistory;$('filterEnd').onchange=renderHistory;$('clearFilter').onclick=()=>{$('filterStart').value='';$('filterEnd').value='';$('historySearch').value='';renderHistory()};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');['invoicePage','productsPage','historyPage'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.page));if(b.dataset.page==='historyPage')renderHistory()});
+calcTotals();
+</script></body></html>
