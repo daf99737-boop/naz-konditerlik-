@@ -1,76 +1,212 @@
 <!DOCTYPE html>
-<html lang="kk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Наз — Кондитер фабрикасы</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="kk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Наз — Кондитер фабрикасы</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-.item-row select {
-  max-width: 130px;
-  width: 100%;
-}
-
-.item-row input[type="number"] {
-  max-width: 75px;
-  width: 100%;
-}
-
-.item-row {
-  gap: 5px;
-}
-:root{--red:#9b1831;--red2:#7f1027;--bg:#fff8f8;--ink:#35242a;--line:#ead6db;--soft:#f6e8eb}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}header{background:#fff;padding:12px;text-align:center;border-bottom:1px solid var(--line)}header img{max-width:260px;width:90%;height:auto}main{max-width:1100px;margin:auto;padding:14px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #7f102710}h2{color:var(--red);margin-top:4px}button{border:0;border-radius:10px;padding:11px 14px;background:var(--red);color:#fff;font-weight:bold;cursor:pointer}button.secondary{background:var(--soft);color:var(--red)}button.danger{background:#777}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 10px;background:#fff;color:var(--ink)}label{font-size:14px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{flex:1;min-width:110px}.hidden{display:none!important}table{width:100%;border-collapse:collapse;min-width:700px}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left}.scroll{overflow:auto}.product{border:1px solid var(--line);border-radius:12px;padding:10px}.product img{width:100%;height:145px;object-fit:cover;border-radius:9px;background:var(--soft)}.small{color:#80616a;font-size:13px}.total{font-size:20px;font-weight:bold;color:var(--red)}.right{text-align:right}.receiptimg{width:100px;max-height:140px;object-fit:contain}@media print{header,.tabs,button,.no-print{display:none!important}body{background:white}.card{border:0;box-shadow:none}}
+:root{--b:#7b1e3a;--g:#f6eef0}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--g);color:#222}
+button{background:var(--b);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.l{background:#fff;color:var(--b);border:1px solid var(--b)}
+input,select{font:inherit;padding:8px;border:1px solid #cbb;border-radius:8px;width:100%;background:#fff}
+label{font-size:13px;color:#555}
+.c{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
+header{background:var(--b);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header button{background:#fff3;padding:6px 10px}
+nav{display:flex;gap:6px;padding:8px;max-width:800px;margin:auto}
+nav button{flex:1;background:#fff;color:var(--b);border:1px solid var(--b)}nav button.on{background:var(--b);color:#fff}
+main{max-width:800px;margin:auto;padding:0 8px 40px}
+.r{display:grid;grid-template-columns:1fr 52px 56px 66px 28px;gap:4px;align-items:center;margin:4px 0}
+.r input,.r select{padding:6px 4px;font-size:14px}
+.pc,.sm{text-align:right;font-size:13px}.hd{font-size:12px;color:#777}
+.x{padding:4px;background:#999}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.cat{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:6px 0}
+.cat img,.cat i{width:48px;height:48px;object-fit:cover;border-radius:8px;background:var(--g);flex:none}
+.cat div{flex:1}.cat button{padding:6px 9px}
+.tot{font-weight:700;color:var(--b);text-align:right;margin-top:6px}
+#lg{max-width:340px;margin:8vh auto;text-align:center;padding:16px}
+#lg input{margin:5px 0}#lg button{margin:4px}
+.logo{width:100%;max-width:300px;border-radius:12px;background:#fff;margin:0 auto 8px;display:block}
+#md{position:fixed;inset:0;background:#0007;display:none;overflow:auto;padding:10px;z-index:9}
+#md>div{background:#fff;max-width:640px;margin:auto;padding:14px;border-radius:12px}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:4px;text-align:left}
+.hide{display:none}.hc{font-size:14px;line-height:1.5}
 </style></head><body>
-<header><div style="color:#9b1831;font-family:Georgia,serif;font-size:54px;letter-spacing:8px">НАЗ</div><div style="color:#9b1831;letter-spacing:4px">КОНДИТЕР ФАБРИКАСЫ</div></header>
+
+<div id="lg">
+  <img class="logo" alt="Наз — Кондитер фабрикасы" src="data:image/jpeg;base64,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">
+  <h2 style="color:var(--b);margin:4px 0">Наз — Кондитер фабрикасы</h2>
+  <input id="un" placeholder="Аты" autocomplete="username">
+  <input id="pw" type="password" placeholder="Пароль (кемінде 6 таңба)" autocomplete="current-password">
+  <button onclick="auth(false)">Кіру</button><button class="l" onclick="auth(true)">Тіркелу</button>
+  <p id="lm" style="color:#c00;font-size:13px"></p>
+</div>
+
+<div id="app" class="hide">
+<header><b>Наз — Кондитер фабрикасы</b><span><span id="who"></span> <button onclick="sb.auth.signOut().then(()=>location.reload())">Шығу</button></span></header>
+<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button></nav>
 <main>
-<section id="auth" class="card"><h2 id="authTitle">Кіру</h2><label>Логин (аты)</label><input id="username" autocomplete="username" placeholder="Атыңыз"><label>Пароль</label><input id="password" type="password" autocomplete="current-password" placeholder="Пароль">
-<div class="row"><button id="loginBtn">Кіру</button><button id="signupBtn" class="secondary">Тіркелу</button></div><p class="small">Тіркелгенде логиніңіз бірегей болуы керек.</p></section>
-<section id="app" class="hidden"><div class="row card"><div>Кірген адам: <b id="who"></b></div><button id="logout" class="danger">Шығу</button></div>
-<nav class="tabs"><button data-tab="invoice">Накладной</button><button data-tab="catalog" class="secondary">Каталог</button><button data-tab="history" class="secondary">Тарих</button></nav>
-<section id="invoice" class="card"><h2>Жаңа накладной</h2><label>Магазин атауы</label><input id="shop" placeholder="Магазин атауы"><label>Күні</label><input id="date" type="date">
-<h3>Сатылған тауарлар</h3><div id="saleRows"></div><button class="secondary" id="addSale">+ Тауар қосу</button>
-<h3>Возврат</h3><div id="returnRows"></div><button class="secondary" id="addReturn">+ Возврат қосу</button>
-<div class="total" id="saleTotal">Сату: 0 ₸</div><div class="total" id="returnTotal">Возврат: 0 ₸</div><div class="total" id="netTotal">Соңғы: 0 ₸</div>
-<h3>Төлем</h3><div class="grid"><div><label>Нал (₸)</label><input id="cash" type="number" value="0"></div><div><label>Kaspi (₸)</label><input id="kaspi" type="number" value="0"></div><div><label>Долг (₸)</label><input id="debt" type="number" value="0"></div></div>
-<label>Kaspi чек суреті</label><input id="receipt" type="file" accept="image/*"><div id="receiptPreview"></div>
-<div class="row"><button id="saveInvoice">Сақтау</button><button class="secondary" id="printCurrent">PDF / Басып шығару</button><button class="danger" id="resetInvoice">Тазалау</button></div></section>
-<section id="catalog" class="card hidden"><h2>Тауар каталогы</h2><div class="grid"><div><label>Тауар атауы</label><input id="pname" placeholder="Тауар атауы"></div><div><label>Бағасы (₸)</label><input id="pprice" type="number" placeholder="Бағасы"></div><div><label>Сурет</label><input id="pimage" type="file" accept="image/*"></div></div><button id="addProduct">Тауарды сақтау</button><input id="catalogSearch" placeholder="Тауар іздеу"><div id="products" class="grid"></div></section>
-<section id="history" class="card hidden"><h2>Накладной тарихы</h2><div class="grid"><div><label>Магазин іздеу</label><input id="histSearch" placeholder="Магазин аты"></div><div><label>Басталуы</label><input id="fromDate" type="date"></div><div><label>Аяқталуы</label><input id="toDate" type="date"></div></div><button id="filterHistory">Іздеу</button><div id="historyList"></div></section>
-</section></main>
+<div id="p0">
+  <div class="c"><div class="g2"><input id="st" placeholder="Магазин атауы"><input id="dt" type="date"></div></div>
+  <div class="c"><b>Сатылым</b>
+    <div class="r hd"><span>Атауы</span><span>Саны</span><span>Бағасы</span><span>Сома</span><span></span></div>
+    <div id="rs"></div><button class="l" data-add="s">+ Жол қосу</button>
+    <div class="tot">Сатылым: <span id="tS"></span></div></div>
+  <div class="c"><b>Возврат</b>
+    <div class="r hd"><span>Атауы</span><span>Саны</span><span>Бағасы</span><span>Сома</span><span></span></div>
+    <div id="rr"></div><button class="l" data-add="r">+ Возврат жолы</button>
+    <div class="tot">Возврат: <span id="tR"></span></div></div>
+  <div class="c"><b>Төлем</b>
+    <div class="g3"><div><label>Нал</label><input id="pc" type="number" min="0"></div><div><label>Kaspi</label><input id="pk" type="number" min="0"></div><div><label>Долг</label><input id="pd" type="number" min="0"></div></div>
+    <div id="rc" class="hide" style="margin-top:8px"><label>Kaspi чек суреті</label><input type="file" id="rf" accept="image/*"></div>
+    <div class="tot">Қорытынды (сатылым − возврат): <span id="tN"></span></div>
+    <div id="df" style="text-align:right;font-size:13px;margin:4px 0"></div>
+    <button id="sv" onclick="saveInv()">Накладнойды сақтау</button></div>
+</div>
+
+<div id="p1" class="hide">
+  <div class="c"><b id="ct">Тауар қосу</b>
+    <div class="g2" style="margin-top:6px"><input id="pn" placeholder="Атауы"><input id="pp" type="number" min="0" placeholder="Бағасы"></div>
+    <input id="pf" type="file" accept="image/*" style="margin:6px 0">
+    <button onclick="saveProd()">Сақтау</button> <button class="l hide" id="ce" onclick="cancelEdit()">Бас тарту</button></div>
+  <input id="cs" placeholder="🔍 Іздеу" oninput="renderCat()">
+  <div class="c" id="cl"></div>
+</div>
+
+<div id="p2" class="hide">
+  <div class="c g2"><input id="hs" placeholder="🔍 Магазин атауы" oninput="renderHist()"><input id="hd" type="date" onchange="renderHist()"></div>
+  <button class="l" onclick="$('#hs').value='';$('#hd').value='';renderHist()">Сүзгіні тазалау</button>
+  <div class="c hc" id="hsum"></div><div id="hl"></div>
+</div>
+</main></div>
+
+<div id="md" onclick="if(event.target===this)this.style.display='none'"><div id="mb"></div></div>
+
 <script>
-const SUPABASE_URL='https://xizfutkivmubqkzqvusn.supabase.co';
-const SUPABASE_KEY='sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07l_PraV';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let userName='', products=[],sales=[],returns=[],invoices=[],receiptFile=null;
-const $=id=>document.getElementById(id), money=n=>Number(n||0).toLocaleString('ru-RU')+' ₸';
-function emailFor(name){return 'nazuser-'+encodeURIComponent(name.trim().toLowerCase()).replace(/%/g,'_')+'@naz-login.com'}
-function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('loginBtn').onclick=async()=>{let n=$('username').value.trim(),p=$('password').value;if(!n||!p)return alert('Аты мен парольді енгізіңіз');let r=await sb.auth.signInWithPassword({email:emailFor(n),password:p});if(r.error)return alert('Кіру қатесі: '+r.error.message);userName=n;showApp()};
-$('signupBtn').onclick=async()=>{let n=$('username').value.trim(),p=$('password').value;if(!/^[\p{L}\p{N}_.-]{3,32}$/u.test(n)||p.length<6)return alert('Логин 3–32 таңба, пароль кемінде 6 таңба болуы керек');let r=await sb.auth.signUp({email:emailFor(n),password:p,options:{data:{username:n}}});if(r.error)return alert('Тіркелу қатесі: '+r.error.message);if(!r.data.session)return alert('Supabase-та Email confirmation өшірілуі керек.');userName=n;showApp()};
-$('logout').onclick=async()=>{await sb.auth.signOut();$('app').classList.add('hidden');$('auth').classList.remove('hidden')};
-function showApp(){$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=userName;$('date').value=new Date().toISOString().slice(0,10);loadProducts();loadHistory();addRow('sale');addRow('return');if(!window.nazRealtime){window.nazRealtime=true;sb.channel('naz-live').on('postgres_changes',{event:'*',schema:'public',table:'products'},()=>loadProducts()).on('postgres_changes',{event:'*',schema:'public',table:'invoices'},()=>loadHistory()).subscribe()}}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{['invoice','catalog','history'].forEach(t=>$(t).classList.toggle('hidden',t!==b.dataset.tab));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('secondary',x!==b))});
-async function loadProducts(){let r=await sb.from('products').select('*').order('name');if(r.error)return alert('Тауар базасы: '+r.error.message);products=r.data||[];renderProducts()}
-function renderProducts(){$('products').innerHTML=products.filter(p=>p.name.toLowerCase().includes($('catalogSearch').value.toLowerCase())).map(p=>`<div class="product"><img src="${p.image_url||''}" alt=""><b>${safe(p.name)}</b><p>${money(p.price)}</p><div class="row"><button onclick="addProductToInvoice('${p.id}')">Накладнойға</button><button class="secondary" onclick="editProduct('${p.id}')">Өзгерту</button><button class="danger" onclick="deleteProduct('${p.id}')">Өшіру</button></div></div>`).join('')||'<p>Тауар жоқ</p>'}
-$('catalogSearch').oninput=renderProducts;
-window.addProductToInvoice=id=>{let p=products.find(x=>x.id===id);if(p)addRow('sale',p)};
-window.editProduct=async id=>{let p=products.find(x=>x.id===id),n=prompt('Тауар атауы',p.name),pr=prompt('Бағасы',p.price);if(n===null||pr===null)return;let r=await sb.from('products').update({name:n,price:Number(pr)}).eq('id',id);if(r.error)alert(r.error.message);else loadProducts()};
-window.deleteProduct=async id=>{if(!confirm('Тауарды өшіреміз бе?'))return;let r=await sb.from('products').delete().eq('id',id);if(r.error)alert(r.error.message);else loadProducts()};
-$('addProduct').onclick=async()=>{let n=$('pname').value.trim(),price=Number($('pprice').value),file=$('pimage').files[0];if(!n||price<0)return alert('Атауы мен бағасын енгізіңіз');let image_url=null;if(file){let path='products/'+Date.now()+'-'+file.name.replace(/[^\w.\-]/g,'_');let u=await sb.storage.from('naz-images').upload(path,file);if(u.error)return alert('Сурет жүктеу: '+u.error.message);image_url=sb.storage.from('naz-images').getPublicUrl(path).data.publicUrl}let r=await sb.from('products').insert({name:n,price,image_url});if(r.error)alert(r.error.message);else{ $('pname').value='';$('pprice').value='';$('pimage').value='';loadProducts()}};
-function addRow(type,p=null){let arr=type==='sale'?sales:returns,box=type==='sale'?'saleRows':'returnRows';let obj={product_id:p?.id||'',name:p?.name||'',price:Number(p?.price||0),qty:1};arr.push(obj);renderRows(type)}
-function renderRows(type){let arr=type==='sale'?sales:returns,box=type==='sale'?'saleRows':'returnRows';$(box).innerHTML=arr.map((x,i)=>`<div class="grid card"><div><label>Тауар</label><select onchange="pickItem('${type}',${i},this.value)"><option value="">Тауар таңдаңыз</option>${products.map(p=>`<option value="${p.id}" ${p.id===x.product_id?'selected':''}>${safe(p.name)} — ${money(p.price)}</option>`).join('')}<option value="manual">Қолмен енгізу</option></select><input placeholder="Атауы" value="${safe(x.name)}" onchange="setName('${type}',${i},this.value)"></div><div><label>Бағасы</label><input type="number" value="${x.price}" ${x.product_id?'readonly':''} onchange="setPrice('${type}',${i},this.value)"></div><div><label>Саны</label><input type="number" min="0" value="${x.qty}" onchange="setQty('${type}',${i},this.value)"><p>${money(x.price*x.qty)}</p><button class="danger" onclick="removeRow('${type}',${i})">Алып тастау</button></div></div>`).join('');calc()};
-window.pickItem=(t,i,id)=>{let arr=t==='sale'?sales:returns;if(id==='manual'){arr[i].product_id='';arr[i].name='';arr[i].price=0}else{let p=products.find(x=>x.id===id);if(p)arr[i]={...arr[i],product_id:p.id,name:p.name,price:Number(p.price)}}renderRows(t)};
-window.setName=(t,i,v)=>{(t==='sale'?sales:returns)[i].name=v;calc()};
-window.setPrice=(t,i,v)=>{let a=t==='sale'?sales:returns;a[i].price=Number(v);renderRows(t)};
-window.setQty=(t,i,v)=>{(t==='sale'?sales:returns)[i].qty=Number(v);renderRows(t)};
-window.removeRow=(t,i)=>{let a=t==='sale'?sales:returns;a.splice(i,1);renderRows(t)};
-$('addSale').onclick=()=>addRow('sale');$('addReturn').onclick=()=>addRow('return');
-function calc(){let st=sales.reduce((s,x)=>s+x.price*x.qty,0),rt=returns.reduce((s,x)=>s+x.price*x.qty,0),net=st-rt;$('saleTotal').textContent='Сату: '+money(st);$('returnTotal').textContent='Возврат: '+money(rt);$('netTotal').textContent='Соңғы: '+money(net)}
-$('receipt').onchange=()=>{receiptFile=$('receipt').files[0]||null;$('receiptPreview').innerHTML=receiptFile?`<p>${safe(receiptFile.name)}</p>`:''};
-$('saveInvoice').onclick=async()=>{let shop=$('shop').value.trim();if(!shop)return alert('Магазин атауын енгізіңіз');let st=sales.reduce((s,x)=>s+x.price*x.qty,0),rt=returns.reduce((s,x)=>s+x.price*x.qty,0),net=st-rt,cash=Number($('cash').value),kaspi=Number($('kaspi').value),debt=Number($('debt').value);if(!sales.length)return alert('Тауар қосыңыз');if(cash+kaspi+debt!==net)return alert('Нал + Kaspi + долг сомасы соңғы суммаға тең болсын');let receipt_url=null;if(receiptFile){let path='receipts/'+Date.now()+'-'+receiptFile.name.replace(/[^\w.\-]/g,'_');let u=await sb.storage.from('naz-images').upload(path,receiptFile);if(u.error)return alert('Чек жүктелмеді: '+u.error.message);receipt_url=sb.storage.from('naz-images').getPublicUrl(path).data.publicUrl}let data={shop_name:shop,invoice_date:$('date').value,sale_total:st,return_total:rt,net_total:net,cash,kaspi,debt,items:{sales,returns,receipt_url},created_by:userName};let r=await sb.from('invoices').insert(data);if(r.error)return alert('Сақтау қатесі: '+r.error.message);alert('Накладной сақталды');sales=[];returns=[];$('saleRows').innerHTML='';$('returnRows').innerHTML='';addRow('sale');addRow('return');$('shop').value='';$('cash').value=0;$('kaspi').value=0;$('debt').value=0;$('receipt').value='';receiptFile=null;loadHistory()};
-$('resetInvoice').onclick=()=>{if(confirm('Форманы тазалаймыз ба?')){sales=[];returns=[];$('saleRows').innerHTML='';$('returnRows').innerHTML='';addRow('sale');addRow('return');$('shop').value='';$('cash').value=0;$('kaspi').value=0;$('debt').value=0}};
-$('printCurrent').onclick=()=>{let st=sales.reduce((s,x)=>s+x.price*x.qty,0),rt=returns.reduce((s,x)=>s+x.price*x.qty,0);let html=`<h1>Наз — Кондитер фабрикасы</h1><h2>${safe($('shop').value)} | ${$('date').value}</h2><h3>Сатылған</h3>${tableFor(sales)}<h3>Возврат</h3>${tableFor(returns)}<h2>Сату ${money(st)} / Возврат ${money(rt)} / Соңғы ${money(st-rt)}</h2><p>Нал: ${money($('cash').value)} | Kaspi: ${money($('kaspi').value)} | Долг: ${money($('debt').value)}</p><p>Автор: ${safe(userName)}</p>`;let w=window.open('','_blank');if(!w)return alert('PDF терезесін ашуға рұқсат беріңіз');w.document.write(html);w.document.close();w.print()};
-function tableFor(a){return '<table><tr><th>Тауар</th><th>Бағасы</th><th>Саны</th><th>Сома</th></tr>'+a.map(x=>`<tr><td>${safe(x.name)}</td><td>${money(x.price)}</td><td>${x.qty}</td><td>${money(x.price*x.qty)}</td></tr>`).join('')+'</table>'}
-async function loadHistory(){let r=await sb.from('invoices').select('*').order('invoice_date',{ascending:false});if(r.error)return alert('Тарих қатесі: '+r.error.message);invoices=r.data||[];renderHistory()}
-$('filterHistory').onclick=renderHistory;
-function renderHistory(){let q=$('histSearch').value.toLowerCase(),from=$('fromDate').value,to=$('toDate').value;let a=invoices.filter(x=>(x.shop_name||'').toLowerCase().includes(q)&&(!from||x.invoice_date>=from)&&(!to||x.invoice_date<=to));$('historyList').innerHTML='<div class="scroll"><table><thead><tr><th>Күні</th><th>Магазин</th><th>Автор</th><th>Сату</th><th>Возврат</th><th>Нал</th><th>Kaspi</th><th>Долг</th><th>Чек</th><th>PDF</th></tr></thead><tbody>'+a.map(x=>`<tr><td>${x.invoice_date}</td><td>${safe(x.shop_name)}</td><td>${safe(x.created_by||'-')}</td><td>${money(x.sale_total)}</td><td>${money(x.return_total)}</td><td>${money(x.cash)}</td><td>${money(x.kaspi)}</td><td>${money(x.debt)}</td><td>${x.items?.receipt_url?`<a href="${x.items.receipt_url}" target="_blank">Чек</a>`:'-'}</td><td><button onclick="printHistory('${x.id}')">PDF</button></td></tr>`).join('')+'</tbody></table></div>'}
-window.printHistory=id=>{let x=invoices.find(z=>z.id===id);if(!x)return;let its=x.items||{};let html=`<h1>Наз — Кондитер фабрикасы</h1><h2>${safe(x.shop_name)} | ${x.invoice_date}</h2><h3>Сатылған</h3>${tableFor(its.sales||[])}<h3>Возврат</h3>${tableFor(its.returns||[])}<h2>Сату ${money(x.sale_total)} / Возврат ${money(x.return_total)} / Соңғы ${money(x.net_total)}</h2><p>Нал ${money(x.cash)} | Kaspi ${money(x.kaspi)} | Долг ${money(x.debt)} | Автор ${safe(x.created_by||'')}</p>${its.receipt_url?`<p><img style="max-width:350px" src="${its.receipt_url}"></p>`:''}`;let w=window.open('','_blank');if(!w)return alert('Popup рұқсатын қосыңыз');w.document.write(html);w.document.close();w.print()};
-sb.auth.getSession().then(r=>{if(r.data.session){userName=r.data.session.user.user_metadata.username||r.data.session.user.email.split('@')[0];showApp()}});
+const sb=supabase.createClient('https://xizfutkivmubqkzqvusn.supabase.co','sb_publishable_ULB-t48kZLJcKyyauMmCDQ_07_l_PraV');
+const $=s=>document.querySelector(s);
+const num=n=>Number(n||0).toLocaleString('ru-RU');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val=id=>+$(id).value||0, rnd=n=>Math.round(n*100)/100;
+let name='',products=[],invoices=[],ch=null,editId=null,editImg=null;
+const D={s:[{pid:'',q:1}],r:[]};
+const pr=id=>(products.find(p=>p.id===id)||{price:0}).price;
+
+/* ---- Кіру ---- */
+async function mail(u){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase()));
+  return [...new Uint8Array(b)].slice(0,10).map(x=>x.toString(16).padStart(2,'0')).join('')+'@naz.app'}
+async function auth(reg){
+  const n=$('#un').value.trim(),p=$('#pw').value,m=$('#lm');
+  if(!n||p.length<6){m.textContent='Атыңызды және кемінде 6 таңбалы парольді енгізіңіз';return}
+  m.textContent='...';
+  const e=await mail(n);
+  const r=reg?await sb.auth.signUp({email:e,password:p,options:{data:{name:n}}}):await sb.auth.signInWithPassword({email:e,password:p});
+  if(r.error){m.textContent=r.error.message.includes('Invalid login')?'Аты немесе пароль қате':r.error.message;return}
+  if(!r.data.session){m.textContent='Supabase-те "Confirm email" өшірілмеген (нұсқаулықты қараңыз)';return}
+  start(r.data.session.user)}
+function start(u){
+  name=u.user_metadata?.name||'';$('#who').textContent=name;
+  $('#lg').classList.add('hide');$('#app').classList.remove('hide');
+  rend();load();
+  if(!ch)ch=sb.channel('naz').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
+sb.auth.getSession().then(({data})=>data.session&&start(data.session.user));
+$('#dt').value=new Date().toLocaleDateString('sv');
+
+/* ---- Деректер ---- */
+async function load(){
+  const a=await sb.from('products').select('*').order('name');
+  const b=await sb.from('invoices').select('*').order('created_at',{ascending:false});
+  if(a.error||b.error){alert('Қате: '+(a.error||b.error).message);return}
+  products=a.data;invoices=b.data;
+  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();
+  const f=document.activeElement;(f&&f.closest&&f.closest('#rs,#rr'))?tot():rend()}
+
+/* ---- Накладной ---- */
+function rowsHTML(k){return D[k].map((x,i)=>`<div class="r"><select data-k="${k}" data-i="${i}" data-f="pid"><option value="">Тауар таңдаңыз</option>${products.map(p=>`<option value="${p.id}" ${p.id===x.pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input type="number" min="1" inputmode="numeric" value="${x.q}" data-k="${k}" data-i="${i}" data-f="q"><span class="pc">${num(pr(x.pid))}</span><b class="sm">${num(pr(x.pid)*x.q)}</b><button class="x" data-del="${k},${i}">✕</button></div>`).join('')}
+const sum=k=>D[k].reduce((a,x)=>a+pr(x.pid)*x.q,0);
+function tot(){
+  const S=sum('s'),R=sum('r'),N=S-R,P=val('#pc')+val('#pk')+val('#pd'),d=rnd(N-P);
+  $('#tS').textContent=num(S)+' ₸';$('#tR').textContent=num(R)+' ₸';$('#tN').textContent=num(N)+' ₸';
+  $('#rc').classList.toggle('hide',!val('#pk'));
+  $('#df').innerHTML=d===0?'<span style="color:green">✓ Төлем сомасы сәйкес</span>':`<span style="color:#c00">Айырма: ${num(d)} ₸ (нал+Kaspi+долг = ${num(P)} ₸)</span>`;
+  return{S,R,N,P,d}}
+function rend(){$('#rs').innerHTML=rowsHTML('s');$('#rr').innerHTML=rowsHTML('r');tot()}
+document.addEventListener('input',e=>{
+  const t=e.target,{k,i,f}=t.dataset;
+  if(k){D[k][i][f]=f==='q'?Math.max(0,+t.value||0):t.value;
+    if(f==='pid')return rend();
+    const r=t.parentNode,p=pr(D[k][i].pid);
+    r.querySelector('.pc').textContent=num(p);r.querySelector('.sm').textContent=num(p*D[k][i].q)}
+  tot()});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.add){D[t.dataset.add].push({pid:'',q:1});rend()}
+  if(t.dataset.del){const[k,i]=t.dataset.del.split(',');D[k].splice(i,1);if(k==='s'&&!D.s.length)D.s.push({pid:'',q:1});rend()}
+  if(t.dataset.p!==undefined){
+    document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t));
+    [0,1,2].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
+
+async function up(f,dir){
+  const path=`${dir}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'jpg').toLowerCase()}`;
+  const r=await sb.storage.from('files').upload(path,f);if(r.error)throw r.error;
+  return sb.storage.from('files').getPublicUrl(path).data.publicUrl}
+
+async function saveInv(){
+  const b=$('#sv');b.disabled=true;
+  try{
+    const t=tot(),st=$('#st').value.trim();
+    const mk=k=>D[k].filter(x=>x.pid&&x.q>0).map(x=>{const p=products.find(p=>p.id===x.pid);return{name:p.name,price:p.price,q:x.q}});
+    const it=mk('s'),rt=mk('r');
+    if(!st)throw{message:'Магазин атауын енгізіңіз'};
+    if(!it.length)throw{message:'Кемінде бір тауар таңдаңыз'};
+    if(t.d!==0)throw{message:'Төлем сомасы қорытындыға сәйкес емес. Айырма: '+num(t.d)+' ₸'};
+    let rc=null;const f=$('#rf').files[0];
+    if(val('#pk')&&f)rc=await up(f,'receipts');
+    const{error}=await sb.from('invoices').insert({store:st,date:$('#dt').value,author:name,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd'),items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,receipt_url:rc});
+    if(error)throw error;
+    alert('Сақталды ✓');
+    D.s=[{pid:'',q:1}];D.r=[];['#st','#pc','#pk','#pd','#rf'].forEach(s=>$(s).value='');
+    rend();load();
+  }catch(e){alert('Қате: '+(e.message||e))}
+  b.disabled=false}
+
+/* ---- Каталог ---- */
+async function saveProd(){
+  try{
+    const n=$('#pn').value.trim(),ps=$('#pp').value;
+    if(!n||ps===''||+ps<0)return alert('Атауы мен бағасын енгізіңіз');
+    let u=editImg;const f=$('#pf').files[0];if(f)u=await up(f,'products');
+    const o={name:n,price:+ps,image_url:u};
+    const r=editId?await sb.from('products').update(o).eq('id',editId):await sb.from('products').insert(o);
+    if(r.error)throw r.error;
+    cancelEdit();load();
+  }catch(e){alert('Қате: '+(e.message||e))}}
+function editProd(id){const p=products.find(p=>p.id===id);editId=id;editImg=p.image_url;
+  $('#pn').value=p.name;$('#pp').value=p.price;$('#ct').textContent='Тауарды өзгерту';$('#ce').classList.remove('hide');scrollTo(0,0)}
+function cancelEdit(){editId=editImg=null;['#pn','#pp','#pf'].forEach(s=>$(s).value='');$('#ct').textContent='Тауар қосу';$('#ce').classList.add('hide')}
+async function setPrice(id,v){const r=await sb.from('products').update({price:Math.max(0,+v||0)}).eq('id',id);if(r.error)alert('Қате: '+r.error.message)}
+async function delProd(id){if(!confirm('Тауарды өшіру керек пе?'))return;
+  const r=await sb.from('products').delete().eq('id',id);if(r.error)alert('Қате: '+r.error.message);else load()}
+function renderCat(){
+  const q=$('#cs').value.toLowerCase();
+  const a=products.filter(p=>p.name.toLowerCase().includes(q));
+  $('#cl').innerHTML=a.map(p=>`<div class="cat">${p.image_url?`<img src="${esc(p.image_url)}">`:'<i></i>'}<div><b>${esc(p.name)}</b><br><input type="number" min="0" value="${p.price}" style="width:90px;padding:4px" onchange="setPrice('${p.id}',this.value)"> ₸</div><button class="l" onclick="editProd('${p.id}')">Өзгерту</button><button onclick="delProd('${p.id}')">Өшіру</button></div>`).join('')||'Тауар жоқ'}
+
+/* ---- Тарих ---- */
+const tb=a=>a.length?`<table><tr><th>Атауы</th><th>Саны</th><th>Бағасы</th><th>Сома</th></tr>${a.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.q}</td><td>${num(x.price)}</td><td>${num(x.price*x.q)}</td></tr>`).join('')}</table>`:'<p>—</p>';
+const invHTML=v=>`<h3>Наз — Кондитер фабрикасы</h3><p><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}</p><h4>Сатылым</h4>${tb(v.items)}<p>Сатылым: ${num(v.sales_total)} ₸</p><h4>Возврат</h4>${tb(v.returns)}<p>Возврат: ${num(v.returns_total)} ₸</p><p>Нал: ${num(v.cash)} · Kaspi: ${num(v.kaspi)} · Долг: ${num(v.debt)}</p><h3>Жалпы: ${num(v.net_total)} ₸</h3>`;
+function renderHist(){
+  const q=$('#hs').value.toLowerCase(),d=$('#hd').value;
+  const a=invoices.filter(v=>v.store.toLowerCase().includes(q)&&(!d||v.date===d));
+  const s=k=>a.reduce((x,v)=>x+Number(v[k]||0),0);
+  $('#hsum').innerHTML=`Накладной саны: <b>${a.length}</b><br>Сатылым: ${num(s('sales_total'))} ₸ · Возврат: ${num(s('returns_total'))} ₸<br>Нал: ${num(s('cash'))} · Kaspi: ${num(s('kaspi'))} · Долг: ${num(s('debt'))}<br><b style="color:var(--b)">Жалпы (возвратсыз шегерілген): ${num(s('net_total'))} ₸</b>`;
+  $('#hl').innerHTML=a.map(v=>`<div class="c hc"><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}<br>Нал ${num(v.cash)} · Kaspi ${num(v.kaspi)} · Долг ${num(v.debt)} · Возврат ${num(v.returns_total)}<br><b>Жалпы: ${num(v.net_total)} ₸</b><br><button onclick="openInv('${v.id}')">Ашу</button> <button class="l" onclick="printInv('${v.id}')">PDF / Басу</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''}</div>`).join('')||'<div class="c">Накладной жоқ</div>'}
+function openInv(id){const v=invoices.find(x=>x.id===id);
+  $('#mb').innerHTML=invHTML(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
+  $('#md').style.display='block'}
+function printInv(id){const v=invoices.find(x=>x.id===id),w=open('','_blank');
+  if(!w)return alert('Браузер жаңа терезені бұғаттады. Рұқсат беріңіз.');
+  w.document.write(`<html><head><meta charset="utf-8"><title>Накладной ${esc(v.store)} ${v.date}</title><style>body{font:14px sans-serif;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:5px;text-align:left}</style></head><body>${invHTML(v)}${v.receipt_url?`<img src="${esc(v.receipt_url)}" style="max-width:300px">`:''}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close()}
 </script></body></html>
