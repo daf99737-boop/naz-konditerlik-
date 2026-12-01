@@ -2,6 +2,19 @@
 <html lang="kk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Наз — Кондитер фабрикасы</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
+.item-row select {
+  max-width: 130px;
+  width: 100%;
+}
+
+.item-row input[type="number"] {
+  max-width: 75px;
+  width: 100%;
+}
+
+.item-row {
+  gap: 5px;
+}
 :root{--red:#9b1831;--red2:#7f1027;--bg:#fff8f8;--ink:#35242a;--line:#ead6db;--soft:#f6e8eb}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}header{background:#fff;padding:12px;text-align:center;border-bottom:1px solid var(--line)}header img{max-width:260px;width:90%;height:auto}main{max-width:1100px;margin:auto;padding:14px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #7f102710}h2{color:var(--red);margin-top:4px}button{border:0;border-radius:10px;padding:11px 14px;background:var(--red);color:#fff;font-weight:bold;cursor:pointer}button.secondary{background:var(--soft);color:var(--red)}button.danger{background:#777}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 10px;background:#fff;color:var(--ink)}label{font-size:14px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{flex:1;min-width:110px}.hidden{display:none!important}table{width:100%;border-collapse:collapse;min-width:700px}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left}.scroll{overflow:auto}.product{border:1px solid var(--line);border-radius:12px;padding:10px}.product img{width:100%;height:145px;object-fit:cover;border-radius:9px;background:var(--soft)}.small{color:#80616a;font-size:13px}.total{font-size:20px;font-weight:bold;color:var(--red)}.right{text-align:right}.receiptimg{width:100px;max-height:140px;object-fit:contain}@media print{header,.tabs,button,.no-print{display:none!important}body{background:white}.card{border:0;box-shadow:none}}
 </style></head><body>
