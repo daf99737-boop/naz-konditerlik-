@@ -62,7 +62,8 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
     <div id="rc" class="hide" style="margin-top:8px"><label>Kaspi чек суреті</label><input type="file" id="rf" accept="image/*"></div>
     <div class="tot">Қорытынды (сатылым − возврат): <span id="tN"></span></div>
     <div id="df" style="text-align:right;font-size:13px;margin:4px 0"></div>
-    <button id="sv" onclick="saveInv()">Накладнойды сақтау</button></div>
+    <button id="sv" onclick="saveInv()">Накладнойды сақтау</button> <button class="l" onclick="printDraft()">PDF / Басу</button>
+    <div id="last" style="margin-top:8px"></div></div>
 </div>
 
 <div id="p1" class="hide">
@@ -162,11 +163,12 @@ async function saveInv(){
     if(t.d!==0)throw{message:'Төлем сомасы қорытындыға сәйкес емес. Айырма: '+num(t.d)+' ₸'};
     let rc=null;const f=$('#rf').files[0];
     if(val('#pk')&&f){try{rc=await up(f,'receipts')}catch(e){if(!confirm('Чек жүктелмеді ('+(e.message||e)+'). Чексіз сақтаймыз ба?'))throw{message:'Сақтау тоқтатылды'}}}
-    const{error}=await sb.from('invoices').insert({store:st,date:$('#dt').value,author:name,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd'),items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,receipt_url:rc});
+    const{data:ins,error}=await sb.from('invoices').insert({store:st,date:$('#dt').value,author:name,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd'),items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,receipt_url:rc}).select('id').single();
     if(error)throw error;
     alert('Сақталды ✓');
     D.s=[{pid:'',q:1}];D.r=[];['#st','#pc','#pk','#pd','#rf'].forEach(s=>$(s).value='');
-    rend();load();
+    rend();await load();
+    $('#last').innerHTML=`<button onclick="printInv('${ins.id}')">Соңғы накладнойдың PDF / Басу</button>`;
   }catch(e){alert('Қате: '+(e.message||e))}
   b.disabled=false}
 
@@ -199,9 +201,16 @@ function renderHist(){
   const a=invoices.filter(v=>v.store.toLowerCase().includes(q)&&(!d||v.date===d));
   const s=k=>a.reduce((x,v)=>x+Number(v[k]||0),0);
   $('#hsum').innerHTML=`Накладной саны: <b>${a.length}</b><br>Сатылым: ${num(s('sales_total'))} ₸ · Возврат: ${num(s('returns_total'))} ₸<br>Нал: ${num(s('cash'))} · Kaspi: ${num(s('kaspi'))} · Долг: ${num(s('debt'))}<br><b style="color:var(--b)">Жалпы (возвратсыз шегерілген): ${num(s('net_total'))} ₸</b>`;
-  $('#hl').innerHTML=a.map(v=>`<div class="c hc"><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}<br>Нал ${num(v.cash)} · Kaspi ${num(v.kaspi)} · Долг ${num(v.debt)} · Возврат ${num(v.returns_total)}<br><b>Жалпы: ${num(v.net_total)} ₸</b><br><button onclick="openInv('${v.id}')">Ашу</button> <button class="l" onclick="printInv('${v.id}')">PDF / Басу</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''}</div>`).join('')||'<div class="c">Накладной жоқ</div>'}
+  $('#hl').innerHTML=a.map(v=>`<div class="c hc"><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}<br>Нал ${num(v.cash)} · Kaspi ${num(v.kaspi)} · Долг ${num(v.debt)} · Возврат ${num(v.returns_total)}<br><b>Жалпы: ${num(v.net_total)} ₸</b><br><button onclick="openInv('${v.id}')">Ашу</button> <button class="l" onclick="printInv('${v.id}')">PDF / Басу</button> <button class="l" onclick="delInv('${v.id}')">Өшіру</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''}</div>`).join('')||'<div class="c">Накладной жоқ</div>'}
+async function delInv(id){
+  const v=invoices.find(x=>x.id===id);
+  if(!confirm('Накладнойды өшіру керек пе?\n'+v.store+' · '+v.date+' · '+num(v.net_total)+' ₸\nБұл әрекетті қайтару мүмкін емес.'))return;
+  const r=await sb.from('invoices').delete().eq('id',id).select('id');
+  if(r.error)return alert('Қате: '+r.error.message);
+  if(!r.data.length)return alert('Өшірілмеді: рұқсат жоқ. Supabase-те delete саясатын қосу керек (нұсқаулықты қараңыз).');
+  $('#md').style.display='none';load()}
 function openInv(id){const v=invoices.find(x=>x.id===id);
-  $('#mb').innerHTML=invHTML(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
+  $('#mb').innerHTML=invHTML(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="delInv('${id}')">Өшіру</button> <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
   $('#md').style.display='block'}
 const f2=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 function words(n){n=Math.floor(n);if(n===0)return'ноль';
@@ -217,9 +226,18 @@ if(k)p.push(tri(k,1)+' '+pl(k,'тысяча','тысячи','тысяч'));
 if(r)p.push(tri(r,0));
 return p.join(' ')}
 function printInv(id){
-  const v=invoices.find(x=>x.id===id),w=open('','_blank');
+  const v=invoices.find(x=>x.id===id);
+  printDoc(v,invoices.slice().sort((a,b)=>a.created_at<b.created_at?-1:1).findIndex(x=>x.id===id)+1)}
+function printDraft(){
+  const t=tot(),st=$('#st').value.trim();
+  const mk=k=>D[k].filter(x=>x.pid&&x.q>0).map(x=>{const p=products.find(p=>p.id===x.pid);return{name:p.name,price:p.price,q:x.q}});
+  const it=mk('s'),rt=mk('r');
+  if(!st)return alert('Магазин атауын енгізіңіз');
+  if(!it.length)return alert('Кемінде бір тауар таңдаңыз');
+  printDoc({store:st,date:$('#dt').value,author:name,items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd')},invoices.length+1)}
+function printDoc(v,no){
+  const w=open('','_blank');
   if(!w)return alert('Браузер жаңа терезені бұғаттады. Рұқсат беріңіз.');
-  const no=invoices.slice().sort((a,b)=>a.created_at<b.created_at?-1:1).findIndex(x=>x.id===id)+1;
   const dt=String(v.date).split('-').reverse().join('.');
   const tbl=(a,tot)=>`<table class="t"><tr><th>№ п.п.</th><th>Наименование</th><th>Ед. изм.</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>${a.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.name)}</td><td class="c">шт</td><td class="r">${f2(x.price)}</td><td class="r">${x.q}</td><td class="r">${f2(x.price*x.q)}</td></tr>`).join('')}<tr><td colspan="5" class="r"><b>Итого</b></td><td class="r"><b>${f2(tot)}</b></td></tr></table>`;
   const net=Number(v.net_total),tg=Math.floor(net),ty=String(Math.round((net-tg)*100)).padStart(2,'0');
