@@ -46,7 +46,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 
 <div id="app" class="hide">
 <header><b>Наз — Кондитер фабрикасы</b><span><span id="who"></span> <button onclick="sb.auth.signOut().then(()=>location.reload())">Шығу</button></span></header>
-<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button></nav>
+<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button><button data-p="3">Есеп</button></nav>
 <main>
 <div id="p0">
   <div class="c"><div class="g2"><input id="st" placeholder="Магазин атауы"><input id="dt" type="date"></div></div>
@@ -81,6 +81,12 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
   <button class="l" onclick="$('#hs').value='';$('#hd').value='';renderHist()">Сүзгіні тазалау</button>
   <div class="c hc" id="hsum"></div><div id="hl"></div>
 </div>
+<div id="p3" class="hide">
+  <div class="c"><label>Күні</label><input id="rd" type="date" onchange="renderRep()"></div>
+  <div class="c hc" id="rs2"></div>
+  <div class="c" id="rp"></div>
+  <div class="c" id="rfz"></div>
+</div>
 </main></div>
 
 <div id="md" onclick="if(event.target===this)this.style.display='none'"><div id="mb"></div></div>
@@ -112,7 +118,7 @@ function start(u){
   rend();load();
   if(!ch)ch=sb.channel('naz').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
 sb.auth.getSession().then(({data})=>data.session&&start(data.session.user));
-$('#dt').value=new Date().toLocaleDateString('sv');
+$('#dt').value=$('#rd').value=new Date().toLocaleDateString('sv');
 
 /* ---- Деректер ---- */
 async function load(){
@@ -120,7 +126,7 @@ async function load(){
   const b=await sb.from('invoices').select('*').order('created_at',{ascending:false});
   if(a.error||b.error){alert('Қате: '+(a.error||b.error).message);return}
   products=a.data;invoices=b.data;
-  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();
+  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();
   const f=document.activeElement;(f&&f.closest&&f.closest('#rs,#rr'))?tot():rend()}
 
 /* ---- Накладной ---- */
@@ -146,7 +152,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){const[k,i]=t.dataset.del.split(',');D[k].splice(i,1);if(k==='s'&&!D.s.length)D.s.push({pid:'',q:1});rend()}
   if(t.dataset.p!==undefined){
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t));
-    [0,1,2].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
+    [0,1,2,3].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
 
 async function up(f,dir){
   const path=`${dir}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'jpg').toLowerCase()}`;
@@ -194,6 +200,20 @@ function renderCat(){
   const a=products.filter(p=>p.name.toLowerCase().includes(q));
   $('#cl').innerHTML=a.map(p=>`<div class="cat"><div><b>${esc(p.name)}</b><br><input type="number" min="0" value="${p.price}" style="width:90px;padding:4px" onchange="setPrice('${p.id}',this.value)"> ₸</div><button class="l" onclick="editProd('${p.id}')">Өзгерту</button><button onclick="delProd('${p.id}')">Өшіру</button></div>`).join('')||'Тауар жоқ'}
 
+/* ---- Есеп ---- */
+function renderRep(){
+  const d=$('#rd').value,a=invoices.filter(v=>v.date===d),m={};
+  const add=(arr,k)=>(arr||[]).forEach(x=>{const o=m[x.name]=m[x.name]||{s:0,r:0};o[k]+=x.q});
+  a.forEach(v=>{add(v.items,'s');add(v.returns,'r')});
+  const sum=k=>a.reduce((x,v)=>x+Number(v[k]||0),0);
+  const names=Object.keys(m).sort((x,y)=>x.localeCompare(y,'ru'));
+  const ts=names.reduce((x,n)=>x+m[n].s,0),tr=names.reduce((x,n)=>x+m[n].r,0);
+  $('#rs2').innerHTML=`Накладной саны: <b>${a.length}</b><br>Сатылым: ${num(sum('sales_total'))} ₸ · Возврат: ${num(sum('returns_total'))} ₸<br>Нал: ${num(sum('cash'))} · Kaspi: ${num(sum('kaspi'))} · Долг: ${num(sum('debt'))}<br><b style="color:var(--b)">Жалпы: ${num(sum('net_total'))} ₸</b>`;
+  const fr={};a.forEach(v=>(v.returns||[]).forEach(x=>{const o=fr[x.name]=fr[x.name]||{q:0,m:0};o.q+=x.q;o.m+=x.q*x.price}));
+  const fn=Object.keys(fr).sort((x,y)=>x.localeCompare(y,'ru')),fq=fn.reduce((x,n)=>x+fr[n].q,0),fm=fn.reduce((x,n)=>x+fr[n].m,0);
+  $('#rfz').innerHTML=fn.length?`<b>Фабрикаға өткізетін возврат</b><table><tr><th>Атауы</th><th>Саны</th><th>Сомасы</th></tr>${fn.map(n=>`<tr><td>${esc(n)}</td><td>${fr[n].q}</td><td>${num(fr[n].m)} ₸</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${fq}</b></td><td><b>${num(fm)} ₸</b></td></tr></table><div style="font-size:13px;color:#555;margin-top:6px">Магазиндерге қайтарылған ақша: ${num(fm)} ₸</div>`:'Бұл күні возврат жоқ';
+  $('#rp').innerHTML=names.length?`<table><tr><th>Атауы</th><th>Сатылды</th><th>Возврат</th><th>Таза</th></tr>${names.map(n=>`<tr><td>${esc(n)}</td><td>${m[n].s}</td><td>${m[n].r||'—'}</td><td>${m[n].s-m[n].r}</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${ts}</b></td><td><b>${tr}</b></td><td><b>${ts-tr}</b></td></tr></table>`:'Бұл күні накладной жоқ';
+}
 /* ---- Тарих ---- */
 const tb=a=>a.length?`<table><tr><th>Атауы</th><th>Саны</th><th>Бағасы</th><th>Сома</th></tr>${a.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.q}</td><td>${num(x.price)}</td><td>${num(x.price*x.q)}</td></tr>`).join('')}</table>`:'<p>—</p>';
 const invHTML=v=>`<h3>Наз — Кондитер фабрикасы</h3><p><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}</p><h4>Сатылым</h4>${tb(v.items)}<p>Сатылым: ${num(v.sales_total)} ₸</p><h4>Возврат</h4>${tb(v.returns)}<p>Возврат: ${num(v.returns_total)} ₸</p><p>Нал: ${num(v.cash)} · Kaspi: ${num(v.kaspi)} · Долг: ${num(v.debt)}</p><h3>Жалпы: ${num(v.net_total)} ₸</h3>`;
