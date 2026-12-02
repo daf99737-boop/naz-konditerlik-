@@ -203,8 +203,42 @@ function renderHist(){
 function openInv(id){const v=invoices.find(x=>x.id===id);
   $('#mb').innerHTML=invHTML(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
   $('#md').style.display='block'}
-function printInv(id){const v=invoices.find(x=>x.id===id),w=open('','_blank');
+const f2=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+function words(n){n=Math.floor(n);if(n===0)return'ноль';
+const o=['','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'],
+t=['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'],
+h=['','сто','двести','триста','четыреста','пятьсот','шестьсот','семьсот','восемьсот','девятьсот'];
+const tri=(x,f)=>{const r=[h[Math.floor(x/100)]];x%=100;let u=x;if(x>=20){r.push(t[Math.floor(x/10)]);u=x%10}
+let w=o[u];if(f&&u===1)w='одна';if(f&&u===2)w='две';r.push(w);return r.filter(Boolean).join(' ')};
+const pl=(x,a,b,c)=>{x%=100;if(x>10&&x<20)return c;x%=10;return x===1?a:(x>1&&x<5?b:c)};
+const p=[],m=Math.floor(n/1e6),k=Math.floor(n%1e6/1000),r=n%1000;
+if(m)p.push(tri(m,0)+' '+pl(m,'миллион','миллиона','миллионов'));
+if(k)p.push(tri(k,1)+' '+pl(k,'тысяча','тысячи','тысяч'));
+if(r)p.push(tri(r,0));
+return p.join(' ')}
+function printInv(id){
+  const v=invoices.find(x=>x.id===id),w=open('','_blank');
   if(!w)return alert('Браузер жаңа терезені бұғаттады. Рұқсат беріңіз.');
-  w.document.write(`<html><head><meta charset="utf-8"><title>Накладной ${esc(v.store)} ${v.date}</title><style>body{font:14px sans-serif;padding:20px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:5px;text-align:left}</style></head><body>${invHTML(v)}${v.receipt_url?`<img src="${esc(v.receipt_url)}" style="max-width:300px">`:''}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  const no=invoices.slice().sort((a,b)=>a.created_at<b.created_at?-1:1).findIndex(x=>x.id===id)+1;
+  const dt=String(v.date).split('-').reverse().join('.');
+  const tbl=(a,tot)=>`<table class="t"><tr><th>№ п.п.</th><th>Наименование</th><th>Ед. изм.</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>${a.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.name)}</td><td class="c">шт</td><td class="r">${f2(x.price)}</td><td class="r">${x.q}</td><td class="r">${f2(x.price*x.q)}</td></tr>`).join('')}<tr><td colspan="5" class="r"><b>Итого</b></td><td class="r"><b>${f2(tot)}</b></td></tr></table>`;
+  const net=Number(v.net_total),tg=Math.floor(net),ty=String(Math.round((net-tg)*100)).padStart(2,'0');
+  const wd=words(tg),sw=wd.charAt(0).toUpperCase()+wd.slice(1)+' тенге, '+ty+' тиын';
+  const html=`<h4 style="margin:0"><i>Организация</i> &nbsp; Наз — Кондитер фабрикасы</h4>
+<h2 style="text-align:center;margin:18px 0 4px">Накладная № ${no}</h2>
+<p style="text-align:center;margin:0 0 14px">от ${dt}</p>
+<p><i><b>Магазин:</b></i> ${esc(v.store)}</p>
+${tbl(v.items,v.sales_total)}
+${v.returns.length?`<p><b><i>Возврат</i></b></p>${tbl(v.returns,v.returns_total)}`:''}
+<p style="text-align:right;margin:8px 0"><b>К оплате (продажа − возврат): ${f2(net)}</b></p>
+<p style="margin:6px 0">Наличные: ${f2(v.cash)} &nbsp;|&nbsp; Kaspi: ${f2(v.kaspi)} &nbsp;|&nbsp; Долг: ${f2(v.debt)}</p>
+<p style="margin:14px 0 2px">Принято ценностей на сумму:</p>
+<p style="margin:0;border-bottom:1px solid #000">${sw}</p>
+<p style="text-align:center;font-size:10px;margin:2px 0 26px">прописью</p>
+<table style="width:100%"><tr>
+<td style="width:48%;border-bottom:1px solid #000;height:34px"><b>Принял</b></td><td></td>
+<td style="width:48%;border-bottom:1px solid #000"><b>Сдал</b> ${esc(v.author)}</td></tr>
+<tr><td style="font-size:10px;text-align:center">(подпись и разборчиво фамилию)</td><td></td><td style="font-size:10px;text-align:center">(подпись и разборчиво фамилию)</td></tr></table>`;
+  w.document.write(`<html><head><meta charset="utf-8"><title>Накладная № ${no} ${esc(v.store)} ${dt}</title><style>body{font:14px Arial,sans-serif;padding:24px;max-width:780px;margin:auto}table.t{width:100%;border-collapse:collapse;margin:6px 0}table.t td,table.t th{border:1px solid #000;padding:5px 7px}.c{text-align:center}.r{text-align:right}</style></head><body>${html}<script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close()}
 </script></body></html>
