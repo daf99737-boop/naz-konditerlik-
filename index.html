@@ -212,7 +212,7 @@ function renderRep(){
   const fr={};a.forEach(v=>(v.returns||[]).forEach(x=>{const o=fr[x.name]=fr[x.name]||{q:0,m:0};o.q+=x.q;o.m+=x.q*x.price}));
   const fn=Object.keys(fr).sort((x,y)=>x.localeCompare(y,'ru')),fq=fn.reduce((x,n)=>x+fr[n].q,0),fm=fn.reduce((x,n)=>x+fr[n].m,0);
   $('#rfz').innerHTML=fn.length?`<b>Фабрикаға өткізетін возврат</b><table><tr><th>Атауы</th><th>Саны</th><th>Сомасы</th></tr>${fn.map(n=>`<tr><td>${esc(n)}</td><td>${fr[n].q}</td><td>${num(fr[n].m)} ₸</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${fq}</b></td><td><b>${num(fm)} ₸</b></td></tr></table><div style="font-size:13px;color:#555;margin-top:6px">Магазиндерге қайтарылған ақша: ${num(fm)} ₸</div>`:'Бұл күні возврат жоқ';
-  $('#rp').innerHTML=names.length?`<table><tr><th>Атауы</th><th>Сатылды</th><th>Возврат</th><th>Таза</th></tr>${names.map(n=>`<tr><td>${esc(n)}</td><td>${m[n].s}</td><td>${m[n].r||'—'}</td><td>${m[n].s-m[n].r}</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${ts}</b></td><td><b>${tr}</b></td><td><b>${ts-tr}</b></td></tr></table>`:'Бұл күні накладной жоқ';
+  $('#rp').innerHTML=names.length?`<table><tr><th>Атауы</th><th>Сатылды</th></tr>${names.filter(n=>m[n].s>0).map(n=>`<tr><td>${esc(n)}</td><td>${m[n].s}</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${ts}</b></td></tr></table>`:'Бұл күні накладной жоқ';
 }
 /* ---- Тарих ---- */
 const tb=a=>a.length?`<table><tr><th>Атауы</th><th>Саны</th><th>Бағасы</th><th>Сома</th></tr>${a.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.q}</td><td>${num(x.price)}</td><td>${num(x.price*x.q)}</td></tr>`).join('')}</table>`:'<p>—</p>';
