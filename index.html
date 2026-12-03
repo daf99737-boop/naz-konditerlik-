@@ -14,7 +14,7 @@ label{font-size:13px;color:#555}
 header{background:var(--b);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
 header button{background:#fff3;padding:6px 10px}
 nav{display:flex;gap:6px;padding:8px;max-width:800px;margin:auto}
-nav button{flex:1;background:#fff;color:var(--b);border:1px solid var(--b)}nav button.on{background:var(--b);color:#fff}
+nav button{flex:1;background:#fff;color:var(--b);border:1px solid var(--b);padding:9px 2px;font-size:13px}nav button.on{background:var(--b);color:#fff}
 main{max-width:800px;margin:auto;padding:0 8px 40px}
 .r{display:grid;grid-template-columns:minmax(110px,230px) 48px 52px 62px 26px;gap:4px;align-items:center;margin:3px 0}
 .r input,.r select{padding:3px 4px;font-size:12px;height:30px}
@@ -46,8 +46,9 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 
 <div id="app" class="hide">
 <header><b>Наз — Кондитер фабрикасы</b><span><span id="who"></span> <button onclick="sb.auth.signOut().then(()=>location.reload())">Шығу</button></span></header>
-<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button><button data-p="3">Есеп</button></nav>
+<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button><button data-p="3">Есеп</button><button data-p="4">Қарыз</button></nav>
 <main>
+<div id="bn"></div>
 <div id="p0">
   <div class="c"><div class="g2"><input id="st" placeholder="Магазин атауы"><input id="dt" type="date"></div></div>
   <div class="c"><b>Сатылым</b>
@@ -86,6 +87,17 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
   <div class="c hc" id="rs2"></div>
   <div class="c" id="rp"></div>
   <div class="c" id="rfz"></div>
+  <div class="c" id="rdp"></div>
+</div>
+<div id="p4" class="hide">
+  <div class="c hc" id="dsum"></div>
+  <div class="c"><b>Қарыз қосу</b>
+    <div class="g2" style="margin-top:6px"><input id="ds" list="dl" placeholder="Магазин атауы"><input id="da" type="number" min="1" placeholder="Сомасы"></div>
+    <div class="g2" style="margin-top:6px"><div><label>Берілген күні</label><input id="dg" type="date"></div><div><label>Төлеу мерзімі (міндетті емес)</label><input id="du" type="date"></div></div>
+    <div class="g2" style="margin-top:6px"><input id="dp" placeholder="Телефон (WhatsApp үшін)" inputmode="tel"><input id="dn" placeholder="Ескертпе"></div>
+    <button style="margin-top:8px" onclick="addDebt()">Қарыз қосу</button><datalist id="dl"></datalist></div>
+  <div class="c g2"><input id="dq" placeholder="🔍 Магазин" oninput="renderDebts()"><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="dpaid" onchange="renderDebts()" style="width:auto"> Төленгенді көрсету</label></div>
+  <div id="dlist"></div>
 </div>
 </main></div>
 
@@ -118,7 +130,7 @@ function start(u){
   rend();load();
   if(!ch)ch=sb.channel('naz').on('postgres_changes',{event:'*',schema:'public'},load).subscribe()}
 sb.auth.getSession().then(({data})=>data.session&&start(data.session.user));
-$('#dt').value=$('#rd').value=new Date().toLocaleDateString('sv');
+$('#dt').value=$('#rd').value=$('#dg').value=new Date().toLocaleDateString('sv');
 
 /* ---- Деректер ---- */
 async function load(){
@@ -126,7 +138,9 @@ async function load(){
   const b=await sb.from('invoices').select('*').order('created_at',{ascending:false});
   if(a.error||b.error){alert('Қате: '+(a.error||b.error).message);return}
   products=a.data;invoices=b.data;
-  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();
+  const c=await sb.from('debts').select('*').order('given_date',{ascending:true});
+  debts=c.error?[]:c.data;debtErr=c.error?c.error.message:'';
+  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();renderDebts();
   const f=document.activeElement;(f&&f.closest&&f.closest('#rs,#rr'))?tot():rend()}
 
 /* ---- Накладной ---- */
@@ -152,7 +166,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){const[k,i]=t.dataset.del.split(',');D[k].splice(i,1);if(k==='s'&&!D.s.length)D.s.push({pid:'',q:1});rend()}
   if(t.dataset.p!==undefined){
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t));
-    [0,1,2,3].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
+    [0,1,2,3,4].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
 
 async function up(f,dir){
   const path=`${dir}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'jpg').toLowerCase()}`;
@@ -172,6 +186,8 @@ async function saveInv(){
     if(val('#pk')&&f){try{rc=await up(f,'receipts')}catch(e){if(!confirm('Чек жүктелмеді ('+(e.message||e)+'). Чексіз сақтаймыз ба?'))throw{message:'Сақтау тоқтатылды'}}}
     const{data:ins,error}=await sb.from('invoices').insert({store:st,date:$('#dt').value,author:name,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd'),items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,receipt_url:rc}).select('id').single();
     if(error)throw error;
+    if(val('#pd')>0){const dr=await sb.from('debts').insert({store:st,amount:val('#pd'),given_date:$('#dt').value,author:name,invoice_id:ins.id,note:'Накладнойдан'});
+      if(dr.error)alert('Накладной сақталды, бірақ қарыз дәптерге жазылмады: '+dr.error.message)}
     alert('Сақталды ✓');
     D.s=[{pid:'',q:1}];D.r=[];['#st','#pc','#pk','#pd','#rf'].forEach(s=>$(s).value='');
     rend();await load();
@@ -200,6 +216,75 @@ function renderCat(){
   const a=products.filter(p=>p.name.toLowerCase().includes(q));
   $('#cl').innerHTML=a.map(p=>`<div class="cat"><div><b>${esc(p.name)}</b><br><input type="number" min="0" value="${p.price}" style="width:90px;padding:4px" onchange="setPrice('${p.id}',this.value)"> ₸</div><button class="l" onclick="editProd('${p.id}')">Өзгерту</button><button onclick="delProd('${p.id}')">Өшіру</button></div>`).join('')||'Тауар жоқ'}
 
+/* ---- Қарыз ---- */
+let debts=[],debtErr='';
+const today=()=>new Date().toLocaleDateString('sv');
+const dayDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const fd=s=>s?String(s).split('-').reverse().join('.'):'—';
+const paidOf=d=>(d.payments||[]).reduce((a,p)=>a+Number(p.amount||0),0);
+const leftOf=d=>Math.max(0,Number(d.amount)-paidOf(d));
+const isOver=(d,t)=>leftOf(d)>0&&(d.due_date?d.due_date<t:dayDiff(d.given_date,t)>7);
+const sumLeft=a=>a.reduce((x,d)=>x+leftOf(d),0);
+function waLink(d){
+  let p=String(d.phone||'').replace(/\D/g,'');if(p.length===11&&p[0]==='8')p='7'+p.slice(1);
+  const txt='Сәлеметсіз бе! '+d.store+', сізде Наз кондитер фабрикасы алдында '+num(leftOf(d))+' ₸ қарыз бар ('+fd(d.given_date)+' күнінен). Төлеуіңізді сұраймыз. Рақмет!';
+  return 'https://wa.me/'+p+'?text='+encodeURIComponent(txt)}
+function goDebt(){document.querySelector('nav button[data-p="4"]').click()}
+const dRow=(d,t)=>{
+  const l=leftOf(d),ov=isOver(d,t),ps=d.payments||[];
+  const st=l===0?'<span style="color:green">✓ төленді</span>':(ov?`<span style="color:#c00">мерзімі өтті (${d.due_date?dayDiff(d.due_date,t):dayDiff(d.given_date,t)-7} күн)</span>`:`${dayDiff(d.given_date,t)} күн өтті`);
+  return `<div style="border-top:1px solid #eee;padding:8px 0;font-size:14px;line-height:1.5">
+<div>📅 Берілген: <b>${fd(d.given_date)}</b> · Сомасы: <b>${num(d.amount)} ₸</b>${d.invoice_id?' <small style="color:#777">(накладнойдан)</small>':''}</div>
+<div>Төленді: ${num(paidOf(d))} ₸ · <b>Қалды: ${num(l)} ₸</b></div>
+<div>Мерзімі: ${fd(d.due_date)} · ${st}</div>
+${d.note?`<div style="color:#555">📝 ${esc(d.note)}</div>`:''}${d.phone?`<div style="color:#555">📞 ${esc(d.phone)}</div>`:''}
+${ps.map((p,i)=>`<div style="font-size:13px;color:#555">💵 ${fd(p.date)} — ${num(p.amount)} ₸ <a href="#" onclick="delPay('${d.id}',${i});return false" style="color:#c00">✕</a></div>`).join('')}
+<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${l>0?`<button onclick="payDebt('${d.id}')">Төлем қосу</button><a href="${waLink(d)}" target="_blank"><button class="l">WhatsApp</button></a>`:''}<button class="l" onclick="delDebt('${d.id}')">Өшіру</button></div></div>`};
+function debtLine(v){
+  const d=debts.find(x=>x.invoice_id===v.id);
+  if(!d)return Number(v.debt)>0?`<div style="color:#c00;margin-top:4px">Долг: ${num(v.debt)} ₸</div>`:'';
+  const l=leftOf(d),ps=d.payments||[];
+  return `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #ccc;font-size:14px">Долг: <b>${num(d.amount)} ₸</b> · ${l===0?'<span style="color:green"><b>✓ толық төленді'+(ps.length?' '+fd(ps[ps.length-1].date):'')+'</b></span>':'қалды <b style="color:#c00">'+num(l)+' ₸</b>'}${ps.map(p=>`<div style="font-size:13px;color:#555">💵 Төленді: ${fd(p.date)} — ${num(p.amount)} ₸</div>`).join('')}</div>`}
+const openStores=new Set();
+function tglStore(el){const k=decodeURIComponent(el.dataset.s);el.open?openStores.add(k):openStores.delete(k)}
+function renderDebts(){
+  const q=$('#dq').value.toLowerCase(),sp=$('#dpaid').checked,t=today();
+  $('#dl').innerHTML=[...new Set(invoices.map(v=>v.store).concat(debts.map(d=>d.store)))].map(s=>`<option value="${esc(s)}">`).join('');
+  const open=debts.filter(d=>leftOf(d)>0),over=open.filter(d=>isOver(d,t));
+  $('#dsum').innerHTML=debtErr?`<span style="color:#c00">Қарыз кестесі табылмады (${esc(debtErr)}). Supabase-те debts.sql іске қосыңыз.</span>`:`Қарызы бар магазин: <b>${new Set(open.map(d=>d.store)).size}</b><br>Жалпы қарыз: <b style="color:var(--b)">${num(sumLeft(open))} ₸</b><br>Мерзімі өткен: <b style="color:#c00">${over.length}</b> қарыз · ${num(sumLeft(over))} ₸`;
+  $('#bn').innerHTML=over.length?`<div class="c" style="background:#fdecec;border:1px solid #e99;cursor:pointer" onclick="goDebt()">⚠ <b>Қарыз төлеңіз деп ескерту:</b> ${[...new Set(over.map(d=>d.store))].map(esc).join(', ')} — ${num(sumLeft(over))} ₸ (мерзімі өтті). Қарау →</div>`:'';
+  const m={};debts.filter(d=>d.store.toLowerCase().includes(q)&&(sp||leftOf(d)>0)).forEach(d=>(m[d.store]=m[d.store]||[]).push(d));
+  const names=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ru'));
+  $('#dlist').innerHTML=names.map(n=>{const a=m[n],od=a.some(d=>isOver(d,t)),cnt=a.filter(d=>leftOf(d)>0).length;
+    return `<details class="c" data-s="${encodeURIComponent(n)}" ${openStores.has(n)?'open':''} ontoggle="tglStore(this)"><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:16px"><b>${esc(n)}</b><span style="font-size:13px;color:${od?'#c00':'#555'}">${od?'⚠ ':''}${cnt?cnt+' қарыз':'✓ төленді'} ▾</span></summary>${a.map(d=>dRow(d,t)).join('')}</details>`}).join('')||'<div class="c">Қарыз жоқ</div>'}
+async function addDebt(){
+  const s=$('#ds').value.trim(),a=+$('#da').value;
+  if(!s)return alert('Магазин атауын енгізіңіз');
+  if(!(a>0))return alert('Қарыз сомасын енгізіңіз');
+  const r=await sb.from('debts').insert({store:s,amount:a,given_date:$('#dg').value||today(),due_date:$('#du').value||null,phone:$('#dp').value.trim()||null,note:$('#dn').value.trim()||null,author:name});
+  if(r.error)return alert('Қате: '+r.error.message);
+  ['#ds','#da','#du','#dp','#dn'].forEach(x=>$(x).value='');load()}
+async function payDebt(id){
+  const d=debts.find(x=>x.id===id),l=leftOf(d);
+  const v=prompt('Қарыздан қанша төленді?\nҚалды: '+num(l)+' ₸. Бөліп төлесе, аз сома жазыңыз (мысалы, 10000).',l);if(v===null)return;
+  const a=+String(v).replace(/\s/g,'').replace(',','.');
+  if(!(a>0))return alert('Соманы дұрыс енгізіңіз');
+  if(a>l&&!confirm('Сома қалған қарыздан көп. Жалғастырамыз ба?'))return;
+  const r=await sb.from('debts').update({payments:(d.payments||[]).concat([{date:today(),amount:a}])}).eq('id',id).select('id');
+  if(r.error)return alert('Қате: '+r.error.message);load()}
+async function delPay(id,i){
+  if(!confirm('Бұл төлемді өшіру керек пе?'))return;
+  const d=debts.find(x=>x.id===id),p=(d.payments||[]).slice();p.splice(i,1);
+  const r=await sb.from('debts').update({payments:p}).eq('id',id).select('id');
+  if(r.error)return alert('Қате: '+r.error.message);load()}
+async function delDebt(id){
+  const d=debts.find(x=>x.id===id);
+  if(!confirm('Қарызды өшіру керек пе?\n'+d.store+' · '+fd(d.given_date)+' · '+num(d.amount)+' ₸\nБұл әрекетті қайтару мүмкін емес.'))return;
+  const r=await sb.from('debts').delete().eq('id',id).select('id');
+  if(r.error)return alert('Қате: '+r.error.message);
+  if(!r.data.length)return alert('Өшірілмеді: рұқсат жоқ.');
+  load()}
+
 /* ---- Есеп ---- */
 function renderRep(){
   const d=$('#rd').value,a=invoices.filter(v=>v.date===d),m={};
@@ -212,6 +297,10 @@ function renderRep(){
   const fr={};a.forEach(v=>(v.returns||[]).forEach(x=>{const o=fr[x.name]=fr[x.name]||{q:0,m:0};o.q+=x.q;o.m+=x.q*x.price}));
   const fn=Object.keys(fr).sort((x,y)=>x.localeCompare(y,'ru')),fq=fn.reduce((x,n)=>x+fr[n].q,0),fm=fn.reduce((x,n)=>x+fr[n].m,0);
   $('#rfz').innerHTML=fn.length?`<b>Фабрикаға өткізетін возврат</b><table><tr><th>Атауы</th><th>Саны</th><th>Сомасы</th></tr>${fn.map(n=>`<tr><td>${esc(n)}</td><td>${fr[n].q}</td><td>${num(fr[n].m)} ₸</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${fq}</b></td><td><b>${num(fm)} ₸</b></td></tr></table><div style="font-size:13px;color:#555;margin-top:6px">Магазиндерге қайтарылған ақша: ${num(fm)} ₸</div>`:'Бұл күні возврат жоқ';
+  const dp=[];debts.forEach(x=>(x.payments||[]).forEach(p=>{if(p.date===d)dp.push({store:x.store,amount:Number(p.amount),given:x.given_date})}));
+  const dpt=dp.reduce((z,p)=>z+p.amount,0);
+  $('#rdp').innerHTML=dp.length?`<b>Қарыз төленді</b><table><tr><th>Магазин</th><th>Берілген күні</th><th>Төленді</th></tr>${dp.map(p=>`<tr><td>${esc(p.store)}</td><td>${fd(p.given)}</td><td>${num(p.amount)} ₸</td></tr>`).join('')}<tr><td colspan="2"><b>Барлығы</b></td><td><b>${num(dpt)} ₸</b></td></tr></table>`:'Бұл күні төленген қарыз жоқ';
+  $('#rs2').innerHTML+=`<br>Қарыз төленді (осы күні): <b style="color:green">${num(dpt)} ₸</b>`;
   $('#rp').innerHTML=names.length?`<table><tr><th>Атауы</th><th>Сатылды</th></tr>${names.filter(n=>m[n].s>0).map(n=>`<tr><td>${esc(n)}</td><td>${m[n].s}</td></tr>`).join('')}<tr><td><b>Барлығы</b></td><td><b>${ts}</b></td></tr></table>`:'Бұл күні накладной жоқ';
 }
 /* ---- Тарих ---- */
@@ -222,7 +311,7 @@ function renderHist(){
   const a=invoices.filter(v=>v.store.toLowerCase().includes(q)&&(!d||v.date===d));
   const s=k=>a.reduce((x,v)=>x+Number(v[k]||0),0);
   $('#hsum').innerHTML=`Накладной саны: <b>${a.length}</b><br>Сатылым: ${num(s('sales_total'))} ₸ · Возврат: ${num(s('returns_total'))} ₸<br>Нал: ${num(s('cash'))} · Kaspi: ${num(s('kaspi'))} · Долг: ${num(s('debt'))}<br><b style="color:var(--b)">Жалпы (возвратсыз шегерілген): ${num(s('net_total'))} ₸</b>`;
-  $('#hl').innerHTML=a.map(v=>`<div class="c hc"><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}<br>Нал ${num(v.cash)} · Kaspi ${num(v.kaspi)} · Долг ${num(v.debt)} · Возврат ${num(v.returns_total)}<br><b>Жалпы: ${num(v.net_total)} ₸</b><br><button onclick="openInv('${v.id}')">Ашу</button> <button class="l" onclick="printInv('${v.id}')">PDF / Басу</button> <button class="l" onclick="delInv('${v.id}')">Өшіру</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''}</div>`).join('')||'<div class="c">Накладной жоқ</div>'}
+  $('#hl').innerHTML=a.map(v=>`<div class="c hc"><b>${esc(v.store)}</b> · ${v.date}<br>Автор: ${esc(v.author)}<br>Нал ${num(v.cash)} · Kaspi ${num(v.kaspi)} · Долг ${num(v.debt)} · Возврат ${num(v.returns_total)}<br><b>Жалпы: ${num(v.net_total)} ₸</b>${debtLine(v)}<br><button onclick="openInv('${v.id}')">Ашу</button> <button class="l" onclick="printInv('${v.id}')">PDF / Басу</button> <button class="l" onclick="delInv('${v.id}')">Өшіру</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''}</div>`).join('')||'<div class="c">Накладной жоқ</div>'}
 async function delInv(id){
   const v=invoices.find(x=>x.id===id);
   if(!confirm('Накладнойды өшіру керек пе?\n'+v.store+' · '+v.date+' · '+num(v.net_total)+' ₸\nБұл әрекетті қайтару мүмкін емес.'))return;
@@ -231,7 +320,7 @@ async function delInv(id){
   if(!r.data.length)return alert('Өшірілмеді: рұқсат жоқ. Supabase-те delete саясатын қосу керек (нұсқаулықты қараңыз).');
   $('#md').style.display='none';load()}
 function openInv(id){const v=invoices.find(x=>x.id===id);
-  $('#mb').innerHTML=invHTML(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="delInv('${id}')">Өшіру</button> <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
+  $('#mb').innerHTML=invHTML(v)+debtLine(v)+`<button onclick="printInv('${id}')">PDF / Басып шығару</button> ${v.receipt_url?`<a href="${esc(v.receipt_url)}" target="_blank"><button class="l">Чек</button></a>`:''} <button class="l" onclick="delInv('${id}')">Өшіру</button> <button class="l" onclick="$('#md').style.display='none'">Жабу</button>`;
   $('#md').style.display='block'}
 const f2=n=>Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 function words(n){n=Math.floor(n);if(n===0)return'ноль';
@@ -263,6 +352,8 @@ function printDoc(v,no){
   const tbl=(a,tot)=>`<table class="t"><tr><th>№ п.п.</th><th>Наименование</th><th>Ед. изм.</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>${a.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${esc(x.name)}</td><td class="c">шт</td><td class="r">${f2(x.price)}</td><td class="r">${x.q}</td><td class="r">${f2(x.price*x.q)}</td></tr>`).join('')}<tr><td colspan="5" class="r"><b>Итого</b></td><td class="r"><b>${f2(tot)}</b></td></tr></table>`;
   const net=Number(v.net_total),tg=Math.floor(net),ty=String(Math.round((net-tg)*100)).padStart(2,'0');
   const wd=words(tg),sw=wd.charAt(0).toUpperCase()+wd.slice(1)+' тенге, '+ty+' тиын';
+  const dd=v.id?debts.find(x=>x.invoice_id===v.id):null;
+  const dh=dd?`<p style="margin:6px 0"><b>Долг: ${f2(dd.amount)}</b> — ${leftOf(dd)===0?'погашен полностью':'остаток '+f2(leftOf(dd))}${(dd.payments||[]).map(p=>`<br>Оплачено ${fd(p.date)}: ${f2(p.amount)}`).join('')}</p>`:'';
   const html=`<h4 style="margin:0"><i>Организация</i> &nbsp; Наз — Кондитер фабрикасы</h4>
 <h2 style="text-align:center;margin:18px 0 4px">Накладная № ${no}</h2>
 <p style="text-align:center;margin:0 0 14px">от ${dt}</p>
@@ -271,6 +362,7 @@ ${tbl(v.items,v.sales_total)}
 ${v.returns.length?`<p><b><i>Возврат</i></b></p>${tbl(v.returns,v.returns_total)}`:''}
 <p style="text-align:right;margin:8px 0"><b>К оплате (продажа − возврат): ${f2(net)}</b></p>
 <p style="margin:6px 0">Наличные: ${f2(v.cash)} &nbsp;|&nbsp; Kaspi: ${f2(v.kaspi)} &nbsp;|&nbsp; Долг: ${f2(v.debt)}</p>
+${dh}
 <p style="margin:14px 0 2px">Принято ценностей на сумму:</p>
 <p style="margin:0;border-bottom:1px solid #000">${sw}</p>
 <p style="text-align:center;font-size:10px;margin:2px 0 26px">прописью</p>
