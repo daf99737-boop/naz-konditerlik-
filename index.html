@@ -94,10 +94,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
   <div class="c"><b>Қарыз қосу</b>
     <div class="g2" style="margin-top:6px"><select id="ds"><option value="">Магазин таңдаңыз</option></select><input id="da" type="number" min="1" placeholder="Сомасы"></div>
     <div class="g2" style="margin-top:6px"><div><label>Берілген күні</label><input id="dg" type="date"></div><div><label>Төлеу мерзімі (міндетті емес)</label><input id="du" type="date"></div></div>
-    <div class="g2" style="margin-top:6px"><input id="dp" placeholder="Телефон (WhatsApp үшін)" inputmode="tel"><input id="dn" placeholder="Ескертпе"></div>
     <button style="margin-top:8px" onclick="addDebt()">Қарыз қосу</button><datalist id="dl"></datalist></div>
   <div class="c g2"><input id="dq" placeholder="🔍 Магазин" oninput="renderDebts()"><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="dpaid" onchange="renderDebts()" style="width:auto"> Төленгенді көрсету</label></div>
   <div id="dlist"></div>
+  <div id="dimp"></div>
 </div>
 <div id="p5" class="hide">
   <div class="c"><b id="sh">Магазин қосу</b>
@@ -197,7 +197,7 @@ async function saveInv(){
     if(val('#pk')&&f){try{rc=await up(f,'receipts')}catch(e){if(!confirm('Чек жүктелмеді ('+(e.message||e)+'). Чексіз сақтаймыз ба?'))throw{message:'Сақтау тоқтатылды'}}}
     const{data:ins,error}=await sb.from('invoices').insert({store:st,date:$('#dt').value,author:name,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd'),items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,receipt_url:rc}).select('id').single();
     if(error)throw error;
-    if(val('#pd')>0){const dr=await sb.from('debts').insert({store:st,amount:val('#pd'),given_date:$('#dt').value,author:name,invoice_id:ins.id,note:'Накладнойдан'});
+    if(val('#pd')>0){const dr=await sb.from('debts').insert({store:st,amount:val('#pd'),given_date:$('#dt').value,author:name,invoice_id:ins.id});
       if(dr.error)alert('Накладной сақталды, бірақ қарыз дәптерге жазылмады: '+dr.error.message)}
     alert('Сақталды ✓');
     D.s=[{pid:'',q:1}];D.r=[];['#st','#pc','#pk','#pd','#rf'].forEach(s=>$(s).value='');
@@ -239,8 +239,7 @@ function fillStores(){
     if(stores.some(s=>s.name===cur))el.value=cur});
   showStoreInfo()}
 document.addEventListener('change',e=>{
-  if(e.target.id==='st')showStoreInfo();
-  if(e.target.id==='ds'){const s=stOf(e.target.value);if(s&&s.phone&&!$('#dp').value)$('#dp').value=s.phone}});
+  if(e.target.id==='st')showStoreInfo();});
 function renderStores(){
   const q=$('#sq').value.toLowerCase();
   const a=stores.filter(s=>[s.name,s.landmark,s.admin_name,s.phone].join(' ').toLowerCase().includes(q));
@@ -283,9 +282,8 @@ const dRow=(d,t)=>{
 <div>📅 Берілген: <b>${fd(d.given_date)}</b> · Сомасы: <b>${num(d.amount)} ₸</b>${d.invoice_id?' <small style="color:#777">(накладнойдан)</small>':''}</div>
 <div>Төленді: ${num(paidOf(d))} ₸ · <b>Қалды: ${num(l)} ₸</b></div>
 <div>Мерзімі: ${fd(d.due_date)} · ${st}</div>
-${d.note?`<div style="color:#555">📝 ${esc(d.note)}</div>`:''}${d.phone?`<div style="color:#555">📞 ${esc(d.phone)}</div>`:''}
 ${ps.map((p,i)=>`<div style="font-size:13px;color:#555">💵 ${fd(p.date)} — ${num(p.amount)} ₸ <a href="#" onclick="delPay('${d.id}',${i});return false" style="color:#c00">✕</a></div>`).join('')}
-<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${l>0?`<button onclick="payDebt('${d.id}')">Төлем қосу</button><a href="${waLink(d)}" target="_blank"><button class="l">WhatsApp</button></a>`:''}<button class="l" onclick="delDebt('${d.id}')">Өшіру</button></div></div>`};
+<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${l>0?`<button onclick="payDebt('${d.id}')">💵 Азайту (төлем)</button><a href="${waLink(d)}" target="_blank"><button class="l">WhatsApp</button></a>`:''}<button class="l" onclick="delDebt('${d.id}')">Өшіру</button></div></div>`};
 function debtLine(v){
   const d=debts.find(x=>x.invoice_id===v.id);
   if(!d)return Number(v.debt)>0?`<div style="color:#c00;margin-top:4px">Долг: ${num(v.debt)} ₸</div>`:'';
@@ -299,17 +297,25 @@ function renderDebts(){
   const open=debts.filter(d=>leftOf(d)>0),over=open.filter(d=>isOver(d,t));
   $('#dsum').innerHTML=debtErr?`<span style="color:#c00">Қарыз кестесі табылмады (${esc(debtErr)}). Supabase-те debts.sql іске қосыңыз.</span>`:`Қарызы бар магазин: <b>${new Set(open.map(d=>d.store)).size}</b><br>Жалпы қарыз: <b style="color:var(--b)">${num(sumLeft(open))} ₸</b><br>Мерзімі өткен: <b style="color:#c00">${over.length}</b> қарыз · ${num(sumLeft(over))} ₸`;
   $('#bn').innerHTML=over.length?`<div class="c" style="background:#fdecec;border:1px solid #e99;cursor:pointer" onclick="goDebt()">⚠ <b>Қарыз төлеңіз деп ескерту:</b> ${[...new Set(over.map(d=>d.store))].map(esc).join(', ')} — ${num(sumLeft(over))} ₸ (мерзімі өтті). Қарау →</div>`:'';
+  const miss=debtErr?[]:invoices.filter(v=>Number(v.debt)>0&&!debts.some(d=>d.invoice_id===v.id));
+  $('#dimp').innerHTML=miss.length?`<div class="c" style="background:#fff8e1;border:1px solid #e6c200">Накладнойларда долг жазылған, бірақ қарыз дәптерде жоқ: <b>${miss.length}</b> накладной · ${num(miss.reduce((x,v)=>x+Number(v.debt),0))} ₸<br><button style="margin-top:6px" onclick="importDebts()">Қарыз дәптерге қосу</button></div>`:'';
   const m={};debts.filter(d=>d.store.toLowerCase().includes(q)&&(sp||leftOf(d)>0)).forEach(d=>(m[d.store]=m[d.store]||[]).push(d));
   const names=Object.keys(m).sort((a,b)=>a.localeCompare(b,'ru'));
   $('#dlist').innerHTML=names.map(n=>{const a=m[n],od=a.some(d=>isOver(d,t)),cnt=a.filter(d=>leftOf(d)>0).length;
     return `<details class="c" data-s="${encodeURIComponent(n)}" ${openStores.has(n)?'open':''} ontoggle="tglStore(this)"><summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:16px"><b>${esc(n)}</b><span style="font-size:13px;color:${od?'#c00':'#555'}">${od?'⚠ ':''}${cnt?cnt+' қарыз':'✓ төленді'} ▾</span></summary>${a.map(d=>dRow(d,t)).join('')}</details>`}).join('')||'<div class="c">Қарыз жоқ</div>'}
+async function importDebts(){
+  const miss=invoices.filter(v=>Number(v.debt)>0&&!debts.some(d=>d.invoice_id===v.id));
+  if(!miss.length)return;
+  const r=await sb.from('debts').insert(miss.map(v=>({store:v.store,amount:Number(v.debt),given_date:v.date,author:v.author,invoice_id:v.id})));
+  if(r.error)return alert('Қате: '+r.error.message);
+  load()}
 async function addDebt(){
   const s=$('#ds').value.trim(),a=+$('#da').value;
   if(!s)return alert('Магазин атауын енгізіңіз');
   if(!(a>0))return alert('Қарыз сомасын енгізіңіз');
-  const r=await sb.from('debts').insert({store:s,amount:a,given_date:$('#dg').value||today(),due_date:$('#du').value||null,phone:$('#dp').value.trim()||null,note:$('#dn').value.trim()||null,author:name});
+  const r=await sb.from('debts').insert({store:s,amount:a,given_date:$('#dg').value||today(),due_date:$('#du').value||null,author:name});
   if(r.error)return alert('Қате: '+r.error.message);
-  ['#ds','#da','#du','#dp','#dn'].forEach(x=>$(x).value='');load()}
+  ['#ds','#da','#du'].forEach(x=>$(x).value='');load()}
 async function payDebt(id){
   const d=debts.find(x=>x.id===id),l=leftOf(d);
   const v=prompt('Қарыздан қанша төленді?\nҚалды: '+num(l)+' ₸. Бөліп төлесе, аз сома жазыңыз (мысалы, 10000).',l);if(v===null)return;
