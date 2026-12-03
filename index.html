@@ -13,8 +13,8 @@ label{font-size:13px;color:#555}
 .c{background:#fff;border-radius:12px;padding:12px;margin:10px 0;box-shadow:0 1px 3px #0002}
 header{background:var(--b);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
 header button{background:#fff3;padding:6px 10px}
-nav{display:flex;gap:6px;padding:8px;max-width:800px;margin:auto}
-nav button{flex:1;background:#fff;color:var(--b);border:1px solid var(--b);padding:9px 2px;font-size:13px}nav button.on{background:var(--b);color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px;max-width:800px;margin:auto}
+nav button{flex:1;background:#fff;color:var(--b);border:1px solid var(--b);padding:9px 2px;font-size:13px;flex:1 1 28%}nav button.on{background:var(--b);color:#fff}
 main{max-width:800px;margin:auto;padding:0 8px 40px}
 .r{display:grid;grid-template-columns:minmax(110px,230px) 48px 52px 62px 26px;gap:4px;align-items:center;margin:3px 0}
 .r input,.r select{padding:3px 4px;font-size:12px;height:30px}
@@ -46,11 +46,11 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 
 <div id="app" class="hide">
 <header><b>Наз — Кондитер фабрикасы</b><span><span id="who"></span> <button onclick="sb.auth.signOut().then(()=>location.reload())">Шығу</button></span></header>
-<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button><button data-p="3">Есеп</button><button data-p="4">Қарыз</button></nav>
+<nav><button data-p="0" class="on">Накладной</button><button data-p="1">Каталог</button><button data-p="2">Тарих</button><button data-p="3">Есеп</button><button data-p="4">Қарыз</button><button data-p="5">Магазин</button></nav>
 <main>
 <div id="bn"></div>
 <div id="p0">
-  <div class="c"><div class="g2"><input id="st" placeholder="Магазин атауы"><input id="dt" type="date"></div></div>
+  <div class="c"><div class="g2"><select id="st"><option value="">Магазин таңдаңыз</option></select><input id="dt" type="date"></div><div id="sti" style="font-size:13px;color:#555;margin-top:6px"></div></div>
   <div class="c"><b>Сатылым</b>
     <div class="r hd"><span>Атауы</span><span>Саны</span><span>Бағасы</span><span>Сома</span><span></span></div>
     <div id="rs"></div><button class="l" data-add="s">+ Жол қосу</button>
@@ -92,12 +92,21 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
 <div id="p4" class="hide">
   <div class="c hc" id="dsum"></div>
   <div class="c"><b>Қарыз қосу</b>
-    <div class="g2" style="margin-top:6px"><input id="ds" list="dl" placeholder="Магазин атауы"><input id="da" type="number" min="1" placeholder="Сомасы"></div>
+    <div class="g2" style="margin-top:6px"><select id="ds"><option value="">Магазин таңдаңыз</option></select><input id="da" type="number" min="1" placeholder="Сомасы"></div>
     <div class="g2" style="margin-top:6px"><div><label>Берілген күні</label><input id="dg" type="date"></div><div><label>Төлеу мерзімі (міндетті емес)</label><input id="du" type="date"></div></div>
     <div class="g2" style="margin-top:6px"><input id="dp" placeholder="Телефон (WhatsApp үшін)" inputmode="tel"><input id="dn" placeholder="Ескертпе"></div>
     <button style="margin-top:8px" onclick="addDebt()">Қарыз қосу</button><datalist id="dl"></datalist></div>
   <div class="c g2"><input id="dq" placeholder="🔍 Магазин" oninput="renderDebts()"><label style="display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" id="dpaid" onchange="renderDebts()" style="width:auto"> Төленгенді көрсету</label></div>
   <div id="dlist"></div>
+</div>
+<div id="p5" class="hide">
+  <div class="c"><b id="sh">Магазин қосу</b>
+    <input id="sn" placeholder="Магазин атауы" style="margin-top:6px">
+    <input id="sm" placeholder="Ориентир (мысалы: Гүлдер базарының жанында)" style="margin-top:6px">
+    <div class="g2" style="margin-top:6px"><input id="sa" placeholder="Админ аты"><input id="sp" placeholder="Админ номері" inputmode="tel"></div>
+    <button style="margin-top:8px" onclick="saveStore()">Сақтау</button> <button class="l hide" id="sc" onclick="cancelStore()">Бас тарту</button></div>
+  <input id="sq" placeholder="🔍 Іздеу" oninput="renderStores()">
+  <div id="sl"></div>
 </div>
 </main></div>
 
@@ -140,7 +149,9 @@ async function load(){
   products=a.data;invoices=b.data;
   const c=await sb.from('debts').select('*').order('given_date',{ascending:true});
   debts=c.error?[]:c.data;debtErr=c.error?c.error.message:'';
-  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();renderDebts();
+  const e2=await sb.from('stores').select('*').order('name');
+  stores=e2.error?[]:e2.data;storeErr=e2.error?e2.error.message:'';
+  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();renderDebts();renderStores();fillStores();
   const f=document.activeElement;(f&&f.closest&&f.closest('#rs,#rr'))?tot():rend()}
 
 /* ---- Накладной ---- */
@@ -166,7 +177,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.del){const[k,i]=t.dataset.del.split(',');D[k].splice(i,1);if(k==='s'&&!D.s.length)D.s.push({pid:'',q:1});rend()}
   if(t.dataset.p!==undefined){
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t));
-    [0,1,2,3,4].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
+    [0,1,2,3,4,5].forEach(n=>$('#p'+n).classList.toggle('hide',n!=t.dataset.p))}});
 
 async function up(f,dir){
   const path=`${dir}/${crypto.randomUUID()}.${(f.name.split('.').pop()||'jpg').toLowerCase()}`;
@@ -179,7 +190,7 @@ async function saveInv(){
     const t=tot(),st=$('#st').value.trim();
     const mk=k=>D[k].filter(x=>x.pid&&x.q>0).map(x=>{const p=products.find(p=>p.id===x.pid);return{name:p.name,price:p.price,q:x.q}});
     const it=mk('s'),rt=mk('r');
-    if(!st)throw{message:'Магазин атауын енгізіңіз'};
+    if(!st)throw{message:'Магазинді таңдаңыз'};
     if(!it.length)throw{message:'Кемінде бір тауар таңдаңыз'};
     if(t.d!==0)throw{message:'Төлем сомасы қорытындыға сәйкес емес. Айырма: '+num(t.d)+' ₸'};
     let rc=null;const f=$('#rf').files[0];
@@ -216,6 +227,41 @@ function renderCat(){
   const a=products.filter(p=>p.name.toLowerCase().includes(q));
   $('#cl').innerHTML=a.map(p=>`<div class="cat"><div><b>${esc(p.name)}</b><br><input type="number" min="0" value="${p.price}" style="width:90px;padding:4px" onchange="setPrice('${p.id}',this.value)"> ₸</div><button class="l" onclick="editProd('${p.id}')">Өзгерту</button><button onclick="delProd('${p.id}')">Өшіру</button></div>`).join('')||'Тауар жоқ'}
 
+/* ---- Магазин ---- */
+let stores=[],storeErr='',editStore=null;
+const stOf=n=>stores.find(s=>s.name===n);
+const telOf=p=>String(p||'').replace(/[^\d+]/g,'');
+function storeInfo(s){return s?[s.landmark?'📍 '+esc(s.landmark):'',s.admin_name?'👤 '+esc(s.admin_name):'',s.phone?'📞 '+esc(s.phone):''].filter(Boolean).join(' · '):''}
+function showStoreInfo(){$('#sti').innerHTML=storeInfo(stOf($('#st').value))}
+function fillStores(){
+  ['#st','#ds'].forEach(id=>{const el=$(id);if(document.activeElement===el)return;const cur=el.value;
+    el.innerHTML='<option value="">Магазин таңдаңыз</option>'+stores.map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('');
+    if(stores.some(s=>s.name===cur))el.value=cur});
+  showStoreInfo()}
+document.addEventListener('change',e=>{
+  if(e.target.id==='st')showStoreInfo();
+  if(e.target.id==='ds'){const s=stOf(e.target.value);if(s&&s.phone&&!$('#dp').value)$('#dp').value=s.phone}});
+function renderStores(){
+  const q=$('#sq').value.toLowerCase();
+  const a=stores.filter(s=>[s.name,s.landmark,s.admin_name,s.phone].join(' ').toLowerCase().includes(q));
+  $('#sl').innerHTML=storeErr?`<div class="c" style="color:#c00">Магазин кестесі табылмады (${esc(storeErr)}). Supabase-те stores.sql іске қосыңыз.</div>`:a.map(s=>`<div class="c"><b style="font-size:16px">${esc(s.name)}</b>${s.landmark?`<div>📍 Ориентир: ${esc(s.landmark)}</div>`:''}${s.admin_name?`<div>👤 Админ: ${esc(s.admin_name)}</div>`:''}${s.phone?`<div>📞 <a href="tel:${esc(telOf(s.phone))}">${esc(s.phone)}</a></div>`:''}<div style="margin-top:6px;display:flex;gap:6px"><button class="l" onclick="editStoreF('${s.id}')">Өзгерту</button><button class="l" onclick="delStore('${s.id}')">Өшіру</button></div></div>`).join('')||'<div class="c">Магазин жоқ</div>'}
+async function saveStore(){
+  const n=$('#sn').value.trim();if(!n)return alert('Магазин атауын енгізіңіз');
+  const o={name:n,landmark:$('#sm').value.trim()||null,admin_name:$('#sa').value.trim()||null,phone:$('#sp').value.trim()||null};
+  const r=editStore?await sb.from('stores').update(o).eq('id',editStore):await sb.from('stores').insert(o);
+  if(r.error)return alert(r.error.code==='23505'?'Бұл атпен магазин бұрын қосылған':'Қате: '+r.error.message);
+  cancelStore();load()}
+function editStoreF(id){const s=stores.find(x=>x.id===id);editStore=id;
+  $('#sn').value=s.name;$('#sm').value=s.landmark||'';$('#sa').value=s.admin_name||'';$('#sp').value=s.phone||'';
+  $('#sh').textContent='Магазинді өзгерту';$('#sc').classList.remove('hide');scrollTo(0,0)}
+function cancelStore(){editStore=null;['#sn','#sm','#sa','#sp'].forEach(x=>$(x).value='');$('#sh').textContent='Магазин қосу';$('#sc').classList.add('hide')}
+async function delStore(id){const s=stores.find(x=>x.id===id);
+  if(!confirm('Магазинді өшіру керек пе?\n'+s.name+'\nНакладной мен қарыз тарихы сақталады.'))return;
+  const r=await sb.from('stores').delete().eq('id',id).select('id');
+  if(r.error)return alert('Қате: '+r.error.message);
+  if(!r.data.length)return alert('Өшірілмеді: рұқсат жоқ.');
+  load()}
+
 /* ---- Қарыз ---- */
 let debts=[],debtErr='';
 const today=()=>new Date().toLocaleDateString('sv');
@@ -226,7 +272,7 @@ const leftOf=d=>Math.max(0,Number(d.amount)-paidOf(d));
 const isOver=(d,t)=>leftOf(d)>0&&(d.due_date?d.due_date<t:dayDiff(d.given_date,t)>7);
 const sumLeft=a=>a.reduce((x,d)=>x+leftOf(d),0);
 function waLink(d){
-  let p=String(d.phone||'').replace(/\D/g,'');if(p.length===11&&p[0]==='8')p='7'+p.slice(1);
+  let p=String(d.phone||(stOf(d.store)||{}).phone||'').replace(/\D/g,'');if(p.length===11&&p[0]==='8')p='7'+p.slice(1);
   const txt='Сәлеметсіз бе! '+d.store+', сізде Наз кондитер фабрикасы алдында '+num(leftOf(d))+' ₸ қарыз бар ('+fd(d.given_date)+' күнінен). Төлеуіңізді сұраймыз. Рақмет!';
   return 'https://wa.me/'+p+'?text='+encodeURIComponent(txt)}
 function goDebt(){document.querySelector('nav button[data-p="4"]').click()}
@@ -342,7 +388,7 @@ function printDraft(){
   const t=tot(),st=$('#st').value.trim();
   const mk=k=>D[k].filter(x=>x.pid&&x.q>0).map(x=>{const p=products.find(p=>p.id===x.pid);return{name:p.name,price:p.price,q:x.q}});
   const it=mk('s'),rt=mk('r');
-  if(!st)return alert('Магазин атауын енгізіңіз');
+  if(!st)return alert('Магазинді таңдаңыз');
   if(!it.length)return alert('Кемінде бір тауар таңдаңыз');
   printDoc({store:st,date:$('#dt').value,author:name,items:it,returns:rt,sales_total:t.S,returns_total:t.R,net_total:t.N,cash:val('#pc'),kaspi:val('#pk'),debt:val('#pd')},invoices.length+1)}
 function printDoc(v,no){
