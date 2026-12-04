@@ -81,6 +81,10 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;pad
   <div class="c g2"><input id="hs" placeholder="🔍 Магазин атауы" oninput="renderHist()"><input id="hd" type="date" onchange="renderHist()"></div>
   <button class="l" onclick="$('#hs').value='';$('#hd').value='';renderHist()">Сүзгіні тазалау</button>
   <div class="c hc" id="hsum"></div><div id="hl"></div>
+  <div class="c" style="margin-top:14px"><b>Накладнойларды тазарту</b>
+    <div class="g2" style="margin-top:6px"><div><label>Бастап</label><input id="cf" type="date" onchange="renderClean()"></div><div><label>Дейін</label><input id="ct2" type="date" onchange="renderClean()"></div></div>
+    <div id="ci" style="font-size:14px;margin:8px 0"></div>
+    <button class="l" onclick="csvRange()">CSV сақтау</button> <button onclick="cleanRange()">Тазарту</button></div>
 </div>
 <div id="p3" class="hide">
   <div class="c"><label>Күні</label><input id="rd" type="date" onchange="renderRep()"></div>
@@ -151,7 +155,7 @@ async function load(){
   debts=c.error?[]:c.data;debtErr=c.error?c.error.message:'';
   const e2=await sb.from('stores').select('*').order('name');
   stores=e2.error?[]:e2.data;storeErr=e2.error?e2.error.message:'';
-  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();renderDebts();renderStores();fillStores();
+  const ac=document.activeElement;if(!(ac&&ac.closest&&ac.closest('#cl')))renderCat();renderHist();renderRep();renderDebts();renderStores();fillStores();renderClean();
   const f=document.activeElement;(f&&f.closest&&f.closest('#rs,#rr'))?tot():rend()}
 
 /* ---- Накладной ---- */
@@ -336,6 +340,44 @@ async function delDebt(id){
   if(r.error)return alert('Қате: '+r.error.message);
   if(!r.data.length)return alert('Өшірілмеді: рұқсат жоқ.');
   load()}
+
+/* ---- Тазарту ---- */
+function inRange(){const f=$('#cf').value,t=$('#ct2').value;return(f&&t)?invoices.filter(v=>v.date>=f&&v.date<=t):null}
+const hasOpenDebt=v=>debts.some(d=>d.invoice_id===v.id&&leftOf(d)>0);
+function renderClean(){
+  const a=inRange();if(!a){$('#ci').textContent='Екі күнді таңдаңыз (бастап және дейін)';return}
+  const keep=a.filter(hasOpenDebt),del=a.filter(v=>!hasOpenDebt(v));
+  $('#ci').innerHTML=`Табылды: <b>${a.length}</b> накладной`+(keep.length?`<br>Төленбеген қарызы бар (қалдырылады): <b>${keep.length}</b>`:'')+`<br>Өшірілетіні: <b style="color:#c00">${del.length}</b> · ${num(del.reduce((x,v)=>x+Number(v.net_total),0))} ₸`}
+function csvOf(a){
+  const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
+  const it=l=>(l||[]).map(x=>x.name+' x'+x.q+' @'+x.price).join('; ');
+  const rows=[['Күні','Магазин','Автор','Сатылым','Возврат','Жалпы','Нал','Kaspi','Долг','Тауарлар','Возврат тауарлар']].concat(a.map(v=>[v.date,v.store,v.author,v.sales_total,v.returns_total,v.net_total,v.cash,v.kaspi,v.debt,it(v.items),it(v.returns)]));
+  return '\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')}
+function dl(name,text){
+  const u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function csvRange(){
+  const a=inRange();if(!a)return alert('Алдымен екі күнді таңдаңыз');
+  if(!a.length)return alert('Бұл аралықта накладной жоқ');
+  dl('naz_'+$('#cf').value+'_'+$('#ct2').value+'.csv',csvOf(a))}
+async function cleanRange(){
+  const f=$('#cf').value,t=$('#ct2').value;
+  if(!f||!t)return alert('Алдымен екі күнді таңдаңыз');
+  if(f>t)return alert('Бастау күні аяқталу күнінен кейін болмауы керек');
+  const a=inRange(),del=a.filter(v=>!hasOpenDebt(v)),keep=a.length-del.length;
+  if(!del.length)return alert(a.length?'Барлығында төленбеген қарыз бар, өшірілетін накладной жоқ':'Бұл аралықта накладной жоқ');
+  const sum=del.reduce((x,v)=>x+Number(v.net_total),0);
+  if(!confirm(fd(f)+' – '+fd(t)+' аралығындағы '+del.length+' накладной өшіріледі ('+num(sum)+' ₸).\n'+(keep?keep+' накладной қалдырылады (төленбеген қарызы бар).\n':'')+'Өшкен накладнойды қайтару мүмкін емес. Алдымен CSV көшірмесі жүктеледі.\nЖалғастырасыз ба?'))return;
+  if(String(prompt('Растау үшін ӨШІРУ деп жазыңыз')||'').trim().toUpperCase()!=='ӨШІРУ')return alert('Тазарту тоқтатылды');
+  try{dl('naz_kopiya_'+f+'_'+t+'.csv',csvOf(del))}catch(e){}
+  let n=0;
+  for(let i=0;i<del.length;i+=100){
+    const r=await sb.from('invoices').delete().in('id',del.slice(i,i+100).map(v=>v.id)).select('id');
+    if(r.error)return alert('Қате: '+r.error.message+' (өшірілгені: '+n+')');
+    n+=r.data.length}
+  if(!n)return alert('Өшірілмеді: рұқсат жоқ. Supabase-те invoices_delete саясатын қосу керек.');
+  alert('Тазаланды: '+n+' накладной');load()}
 
 /* ---- Есеп ---- */
 function renderRep(){
